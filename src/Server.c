@@ -257,18 +257,18 @@ static void MPConnection_Fail(const cc_string* reason) {
 	String_InitArray(msg, msgBuffer);
 	net_connecting = false;
 
-	String_Format2(&msg, "Failed to connect to %s:%i", &Server.Address, &Server.Port);
+	String_Format2(&msg, "No se pudo conectar a %s:%i", &Server.Address, &Server.Port);
 	Game_Disconnect(&msg, reason);
 	OnClose();
 }
 
 static void MPConnection_FailConnect(cc_result result) {
-	static const cc_string reason = String_FromConst("You failed to connect to the server. It's probably down!");
+	static const cc_string reason = String_FromConst("No se pudo conectar al servidor. Probablemente fue apagado!");
 	cc_string msg; char msgBuffer[STRING_SIZE * 2];
 	String_InitArray(msg, msgBuffer);
 
 	if (result) {
-		String_Format3(&msg, "Error connecting to %s:%i: %e" _NL, &Server.Address, &Server.Port, &result);
+		String_Format3(&msg, "Error al conectarse a %s:%i: %e" _NL, &Server.Address, &Server.Port, &result);
 		Logger_Log(&msg);
 	}
 	MPConnection_Fail(&reason);
@@ -304,7 +304,7 @@ static void MPConnection_TickConnect(void) {
 }
 
 static void MPConnection_BeginConnect(void) {
-	static const cc_string invalid_reason = String_FromConst("Invalid IP address");
+	static const cc_string invalid_reason = String_FromConst("IP no valida");
 	cc_string title; char titleBuffer[STRING_SIZE];
 	cc_sockaddr addrs[SOCKET_MAX_ADDRS];
 	int numValidAddrs;
@@ -339,7 +339,7 @@ static void MPConnection_BeginConnect(void) {
 		net_connecting      = true;
 		timeSinceLast       = 0.0f;
 
-		String_Format2(&title, "Connecting to %s:%i..", &Server.Address, &Server.Port);
+		String_Format2(&title, "Conectandose a %s:%i..", &Server.Address, &Server.Port);
 		LoadingScreen_Show(&title, &String_Empty);
 	}
 }
@@ -382,8 +382,8 @@ static void MPConnection_SendChat(const cc_string* text) {
 }
 
 static void MPConnection_Disconnect(void) {
-	static const cc_string title  = String_FromConst("Disconnected!");
-	static const cc_string reason = String_FromConst("You've lost connection to the server");
+	static const cc_string title  = String_FromConst("Desconectado.");
+	static const cc_string reason = String_FromConst("Haz perdido la señal con el servidor.");
 	Game_Disconnect(&title, &reason);
 }
 
@@ -397,11 +397,11 @@ static void DisconnectReadFailed(cc_result res) {
 }
 
 static void DisconnectInvalidOpcode(cc_uint8 opcode) {
-	static const cc_string title = String_FromConst("Disconnected");
+	static const cc_string title = String_FromConst("Desconectado");
 	cc_string tmp; char tmpBuffer[STRING_SIZE];
 	String_InitArray(tmp, tmpBuffer);
 
-	String_Format2(&tmp, "Server sent invalid packet %b! (prev %b)", &opcode, &lastOpcode);
+	String_Format2(&tmp, "El server ha enviado un paquete no valido %b! (prev %b)", &opcode, &lastOpcode);
 	Game_Disconnect(&title, &tmp); return;
 }
 
@@ -468,7 +468,7 @@ static cc_bool MPConnection_Tick(struct ScheduledTask2* task) {
 	}
 
 	if (net_writeFailure) {
-		Platform_Log1("Error from send: %e", &net_writeFailure);
+		Platform_Log1("Error al enviar: %e", &net_writeFailure);
 		MPConnection_Disconnect(); return true;
 	}
 

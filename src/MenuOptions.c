@@ -261,7 +261,7 @@ static void MenuOptionsScreen_EndButtons(struct MenuOptionsScreen* s, int half, 
 static void MenuOptionsScreen_BoolGet(struct ButtonWidget* btn, cc_string* v) {
 	struct MenuOptionMetaBool* meta = (struct MenuOptionMetaBool*)btn->meta.ptr;
 	cc_bool value = meta->GetValue();
-	String_AppendConst(v, value ? "ON" : "OFF");
+	String_AppendConst(v, value ? "Si" : "No");
 }
 
 static void MenuOptionsScreen_BoolClick(void* screen, void* widget) {
@@ -506,7 +506,7 @@ static void MenuOptionsScreen_ContextRecreated(void* screen) {
 		if (s->widgets[i]) MenuOptionsScreen_Update(s, &s->buttons[i]); 
 	}
 
-	ButtonWidget_SetConst(&s->done, "Done", &s->titleFont);
+	ButtonWidget_SetConst(&s->done, "Listo", &s->titleFont);
 	if (s->DoRecreateExtra) s->DoRecreateExtra(s);
 	TextGroupWidget_SetFont(&s->extHelp, &s->textFont);
 	TextGroupWidget_RedrawAll(&s->extHelp); /* TODO: SetFont should redrawall implicitly */
@@ -536,7 +536,7 @@ void MenuOptionsScreen_Show(InitMenuOptions init) {
 *---------------------------------------------------ClassicOptionsScreen--------------------------------------------------*
 *#########################################################################################################################*/
 enum ViewDist { VIEW_TINY, VIEW_SHORT, VIEW_NORMAL, VIEW_FAR, VIEW_COUNT };
-static const char* const viewDistNames[VIEW_COUNT] = { "TINY", "SHORT", "NORMAL", "FAR" };
+static const char* const viewDistNames[VIEW_COUNT] = { "Muy corto", "Corto", "Normal", "Lejos" };
 
 static cc_bool ClO_GetMusic(void) { return Audio_MusicVolume > 0; }
 static void    ClO_SetMusic(cc_bool v) {
@@ -602,31 +602,31 @@ static void    ClO_SetHacks(cc_bool v) {
 }
 
 static void ClassicOptionsScreen_RecreateExtra(struct MenuOptionsScreen* s) {
-	ButtonWidget_SetConst(&s->buttons[9], "Controls...", &s->titleFont);
+	ButtonWidget_SetConst(&s->buttons[9], "Controles...", &s->titleFont);
 }
 
 static void ClassicOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Music",
+		MenuOptionsScreen_AddBool(s, "Musica",
 			ClO_GetMusic,    ClO_SetMusic, NULL);
-		MenuOptionsScreen_AddBool(s, "Invert mouse",
+		MenuOptionsScreen_AddBool(s, "Invertir mouse",
 			ClO_GetInvert,   ClO_SetInvert, NULL);
-		MenuOptionsScreen_AddEnum(s, "Render distance", viewDistNames, VIEW_COUNT,
+		MenuOptionsScreen_AddEnum(s, "Dist. de renderizado", viewDistNames, VIEW_COUNT,
 			ClO_GetViewDist, ClO_SetViewDist, NULL);
-		MenuOptionsScreen_AddBool(s, "3d anaglyph",
+		MenuOptionsScreen_AddBool(s, "3D anaglifo",
 			ClO_GetAnaglyph, ClO_SetAnaglyph, NULL);
 		
-		MenuOptionsScreen_AddBool(s, "Sound",
+		MenuOptionsScreen_AddBool(s, "Sonido",
 			ClO_GetSounds,   ClO_SetSounds, NULL);
-		MenuOptionsScreen_AddBool(s, "Show FPS",
+		MenuOptionsScreen_AddBool(s, "Mostrar FPS",
 			ClO_GetShowFPS,  ClO_SetShowFPS, NULL);
-		MenuOptionsScreen_AddBool(s, "View bobbing",
+		MenuOptionsScreen_AddBool(s, "Ver balanceo",
 			ClO_GetViewBob,  ClO_SetViewBob, NULL);
-		MenuOptionsScreen_AddBool(s, "Limit framerate",
+		MenuOptionsScreen_AddBool(s, "Limitar FPS",
 			ClO_GetFPS,      ClO_SetFPS, NULL);
 		if (Game_ClassicHacks) {
-			MenuOptionsScreen_AddBool(s, "Hacks enabled",
+			MenuOptionsScreen_AddBool(s, "Trucos activados",
 				ClO_GetHacks,ClO_SetHacks, NULL);
 		}
 	}
@@ -678,29 +678,29 @@ static void ES_SetEdgeHeight(int v) { Env_SetEdgeHeight(v); }
 static void EnvSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddHex(s, "Clouds color", ENV_DEFAULT_CLOUDS_COLOR,
+		MenuOptionsScreen_AddHex(s, "Color de nubes", ENV_DEFAULT_CLOUDS_COLOR,
 			ES_GetCloudsColor,  ES_SetCloudsColor, NULL);
-		MenuOptionsScreen_AddHex(s, "Sky color",    ENV_DEFAULT_SKY_COLOR,
+		MenuOptionsScreen_AddHex(s, "Color del cielo",    ENV_DEFAULT_SKY_COLOR,
 			ES_GetSkyColor,     ES_SetSkyColor, NULL);
-		MenuOptionsScreen_AddHex(s, "Fog color",    ENV_DEFAULT_FOG_COLOR,
+		MenuOptionsScreen_AddHex(s, "Color de neblina",    ENV_DEFAULT_FOG_COLOR,
 			ES_GetFogColor,     ES_SetFogColor, NULL);
-		MenuOptionsScreen_AddNum(s, "Clouds speed",
+		MenuOptionsScreen_AddNum(s, "Velocidad de nubes",
 			0,       1000,                1,
 			ES_GetCloudsSpeed,  ES_SetCloudsSpeed, NULL);
-		MenuOptionsScreen_AddInt(s, "Clouds height", 
+		MenuOptionsScreen_AddInt(s, "Altura de nubes", 
 			-10000, 10000, World.Height + 2,
 			ES_GetCloudsHeight, ES_SetCloudsHeight, NULL);
 		
-		MenuOptionsScreen_AddHex(s, "Sunlight color", ENV_DEFAULT_SUN_COLOR,
+		MenuOptionsScreen_AddHex(s, "Color de luz solar", ENV_DEFAULT_SUN_COLOR,
 			ES_GetSunColor,     ES_SetSunColor, NULL);
-		MenuOptionsScreen_AddHex(s, "Shadow color",   ENV_DEFAULT_SHADOW_COLOR,
+		MenuOptionsScreen_AddHex(s, "Color de sombra",   ENV_DEFAULT_SHADOW_COLOR,
 			ES_GetShadowColor,  ES_SetShadowColor, NULL);
-		MenuOptionsScreen_AddEnum(s, "Weather", Weather_Names, Array_Elems(Weather_Names),
+		MenuOptionsScreen_AddEnum(s, "Clima", Weather_Names, Array_Elems(Weather_Names),
 			ES_GetWeather,      ES_SetWeather, NULL);
-		MenuOptionsScreen_AddNum(s, "Rain/Snow speed",
+		MenuOptionsScreen_AddNum(s, "Velocidad de nieve/lluvia",
 			 -100,  100,                1,
 			ES_GetWeatherSpeed, ES_SetWeatherSpeed, NULL);
-		MenuOptionsScreen_AddInt(s, "Water level",
+		MenuOptionsScreen_AddInt(s, "Nivel del agua",
 			-2048, 2048, World.Height / 2,
 			ES_GetEdgeHeight,   ES_SetEdgeHeight, NULL);
 	}
@@ -770,47 +770,48 @@ static void    GrO_SetMipmaps(cc_bool v) {
 static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddEnum(s, "FPS mode", FpsLimit_Names, FPS_LIMIT_COUNT,
+		MenuOptionsScreen_AddEnum(s, "Modo de FPS", FpsLimit_Names, FPS_LIMIT_COUNT,
 			GrO_GetFPS,        GrO_SetFPS,
-			"&eVSync: &fNumber of frames rendered is at most the monitor's refresh rate.\n" \
-			"&e30/60/120/144 FPS: &fRenders 30/60/120/144 frames at most each second.\n" \
-			"&eNoLimit: &fRenders as many frames as possible each second.\n" \
-			"&cNoLimit is pointless - it wastefully renders frames that you don't even see!");
-		MenuOptionsScreen_AddInt(s, "View distance",
+			"&eVSync: &fCantidad de FPS que tu monitor puede mostrar.\n" \
+			"&e30/60/120/144 FPS: &fRenderiza a 30/60/120/144 FPS.\n" \
+			"&eNoLimit: &fRenderiza a los FPS totales que tu hardware puede producir.\n" \
+			"&cNoLimit no tiene sentido. Muestra FPS que ni siquiera puedes ver.\n" \
+			"&7A menos que tengas un monitor gamer que supere los 144FPS.");
+		MenuOptionsScreen_AddInt(s, "Distancia de vision",
 			8, 4096, 512,
 			GrO_GetViewDist,   GrO_SetViewDist, NULL);
-		MenuOptionsScreen_AddBool(s, "Smooth lighting",
+		MenuOptionsScreen_AddBool(s, "Luz suave",
 			GrO_GetSmooth,     GrO_SetSmooth,
-			"&eSmooth lighting smooths lighting and adds a minor glow to bright blocks.\n" \
-			"&cNote: &eThis setting may reduce performance.");
-		MenuOptionsScreen_AddEnum(s, "Lighting mode", LightingMode_Names, LIGHTING_MODE_COUNT,
+			"&eLa iluminación suave suaviza la iluminación y agrega un brillo menor a los bloques brillantes.\n" \
+			"&cNota: &eEsto puede reducir bastante el rendimiento.");
+		MenuOptionsScreen_AddEnum(s, "Modo de luz", LightingMode_Names, LIGHTING_MODE_COUNT,
 			GrO_GetLighting,   GrO_SetLighting,
-			"&eClassic: &fTwo levels of light, sun and shadow.\n" \
-			"    Good for performance.\n" \
-			"&eFancy: &fBright blocks cast a much wider range of light\n" \
-			"    May heavily reduce performance.\n" \
-			"&cNote: &eIn multiplayer, this option may be changed or locked by the server.");
+			"&eClassic: &fDos niveles de luz. Sol y sombra.\n" \
+			"    Excelente para rendimiento.\n" \
+			"&eFancy: &fMuestra más niveles de luz.\n" \
+			"    Reduce demasiado el rendimiento.\n" \
+			"&cNota: &eEn multijugador, esto puede ser cambiado o bloqueado por el servidor.");
 			
-		MenuOptionsScreen_AddEnum(s, "Names",   NameMode_Names,   NAME_MODE_COUNT,
+		MenuOptionsScreen_AddEnum(s, "Nametags",   NameMode_Names,   NAME_MODE_COUNT,
 			GrO_GetNames,      GrO_SetNames,
-			"&eNone: &fNo names of players are drawn.\n" \
-			"&eHovered: &fName of the targeted player is drawn see-through.\n" \
-			"&eAll: &fNames of all other players are drawn normally.\n" \
-			"&eAllHovered: &fAll names of players are drawn see-through.\n" \
-			"&eAllUnscaled: &fAll names of players are drawn see-through without scaling.");
-		MenuOptionsScreen_AddEnum(s, "Shadows", ShadowMode_Names, SHADOW_MODE_COUNT,
+			"&eNone: &fNo se muestran los nombres.\n" \
+			"&eHovered: &fLos nombres se dibujan de forma transparente.\n" \
+			"&eAll: &fLos nombres de todos los jugadores se muestran normal.\n" \
+			"&eAllHovered: &fTodos los nombres se muestran de forma transparente.\n" \
+			"&eAllUnscaled: &fTodos los nombres se muestran de forma transparente sin escalarlos.");
+		MenuOptionsScreen_AddEnum(s, "Sombras", ShadowMode_Names, SHADOW_MODE_COUNT,
 			GrO_GetShadows,    GrO_SetShadows,
-			"&eNone: &fNo entity shadows are drawn.\n" \
-			"&eSnapToBlock: &fA square shadow is shown on block you are directly above.\n" \
-			"&eCircle: &fA circular shadow is shown across the blocks you are above.\n" \
-			"&eCircleAll: &fA circular shadow is shown underneath all entities.");
+			"&eNone: &fNinguna sombra.\n" \
+			"&eSnapToBlock: &fUna sombra en todo el bloque donde andes de pie.\n" \
+			"&eCircle: &fUna sombra circular para ti.\n" \
+			"&eCircleAll: &fUna sombra circular para todas las entidades.");
 
 		if (!Gfx_GetUIOptions(s)) {
 		MenuOptionsScreen_AddBool(s, "Mipmaps",
 			GrO_GetMipmaps,    GrO_SetMipmaps, NULL);
 		}
 
-		MenuOptionsScreen_AddBool(s, "3D anaglyph",
+		MenuOptionsScreen_AddBool(s, "3D anagrifo",
 			ClO_GetAnaglyph,   ClO_SetAnaglyph, NULL);
 	};
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
@@ -867,18 +868,18 @@ static void    ChO_SetClickable(cc_bool v) {
 static void ChatOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Scale with window",
+		MenuOptionsScreen_AddBool(s, "Escalar por ventana",
 			ChO_GetAutoScaleChat, ChO_SetAutoScaleChat, NULL);
-		MenuOptionsScreen_AddNum(s, "Chat scale",
+		MenuOptionsScreen_AddNum(s, "Escala del chat",
 			0.25f, 4.00f, 1,
 			ChO_GetChatScale,     ChO_SetChatScale, NULL);
-		MenuOptionsScreen_AddInt(s, "Chat lines",
+		MenuOptionsScreen_AddInt(s, "Lineas del chat",
 			    0,    30, Gui.DefaultLines,
 			ChO_GetChatlines,     ChO_SetChatlines, NULL);
 
-		MenuOptionsScreen_AddBool(s, "Log to disk",
+		MenuOptionsScreen_AddBool(s, "Historial en disco",
 			ChO_GetLogging,       ChO_SetLogging, NULL);
-		MenuOptionsScreen_AddBool(s, "Clickable chat",
+		MenuOptionsScreen_AddBool(s, "Chat cliceable",
 			ChO_GetClickable,     ChO_SetClickable, NULL);
 	}
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
@@ -936,25 +937,25 @@ static void    GuO_SetUseFont(cc_bool v) {
 static void GuiOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Show FPS",
+		MenuOptionsScreen_AddBool(s, "Mostrar FPS",
 			GuO_GetShowFPS,   GuO_SetShowFPS, NULL);
-		MenuOptionsScreen_AddNum(s,  "Hotbar scale",
+		MenuOptionsScreen_AddNum(s,  "Escala de la hotbar",
 			0.25f, 4.00f, 1,
 			GuO_GetHotbar,    GuO_SetHotbar, NULL);
-		MenuOptionsScreen_AddNum(s,  "Inventory scale",
+		MenuOptionsScreen_AddNum(s,  "Escala del inventario",
 			0.25f, 4.00f, 1,
 			GuO_GetInventory, GuO_SetInventory, NULL);
-		MenuOptionsScreen_AddNum(s,  "Crosshair scale",
+		MenuOptionsScreen_AddNum(s,  "Escala del cursor",
 			0.25f, 4.00f, 1,
 			GuO_GetCrosshair, GuO_SetCrosshair, NULL);
 		
-		MenuOptionsScreen_AddBool(s, "Black text shadows",
+		MenuOptionsScreen_AddBool(s, "Sombra de los textos",
 			GuO_GetShadows,   GuO_SetShadows, NULL);
-		MenuOptionsScreen_AddBool(s, "Tab auto-complete",
+		MenuOptionsScreen_AddBool(s, "Autocompletar con TAB",
 			GuO_GetTabAuto,   GuO_SetTabAuto, NULL);
-		MenuOptionsScreen_AddBool(s, "Use system font",
+		MenuOptionsScreen_AddBool(s, "Usar fuente del sistema",
 			GuO_GetUseFont,   GuO_SetUseFont, NULL);
-		MenuOptionsScreen_AddButton(s, "Select system font", Menu_SwitchFont,
+		MenuOptionsScreen_AddButton(s, "Seleccionar fuente del sistema", Menu_SwitchFont,
 			NULL,             NULL, NULL);
 	}
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
@@ -1058,12 +1059,12 @@ static void HacksSettingsScreen_CheckHacksAllowed(struct MenuOptionsScreen* s) {
 static void HacksSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Hacks enabled",
+		MenuOptionsScreen_AddBool(s, "Trucos activados",
 			HS_GetHacks,    HS_SetHacks, NULL);
-		MenuOptionsScreen_AddNum(s,  "Speed multiplier", 
+		MenuOptionsScreen_AddNum(s,  "Multi. de velocidad", 
 			0.1f,   50, 10,
 			HS_GetSpeed,    HS_SetSpeed, NULL);
-		MenuOptionsScreen_AddBool(s, "Camera clipping",
+		MenuOptionsScreen_AddBool(s, "Noclip de camara",
 			HS_GetClipping, HS_SetClipping,
 			"&eIf &fON&e, then the third person cameras will limit\n" \
 			"&etheir zoom distance if they hit a solid block.");
@@ -1081,7 +1082,7 @@ static void HacksSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 		
 		MenuOptionsScreen_AddBool(s, "Full block stepping",
 			HS_GetFullStep, HS_SetFullStep, NULL);
-		MenuOptionsScreen_AddBool(s, "Breakable liquids",
+		MenuOptionsScreen_AddBool(s, "Liquidos como bloques",
 			HS_GetLiquids,  HS_SetLiquids, NULL);
 		MenuOptionsScreen_AddBool(s, "Pushback placing",
 			HS_GetPushback, HS_SetPushback,
@@ -1163,29 +1164,29 @@ static void MiO_SetSensitivity(int v) {
 static void MiscSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddNum(s,  "Reach distance",
+		MenuOptionsScreen_AddNum(s,  "Distancia de alcance",
 			   1, 1024, 5,
 			MiO_GetReach,    MiO_SetReach, NULL);
-		MenuOptionsScreen_AddNum(s, "Camera Mass",
+		MenuOptionsScreen_AddNum(s, "Masa de la camara",
 			1, 100, 20,
 			MiO_GetCameraMass, MiO_SetCameraMass,
 			"&eChange the smoothness of the smooth camera.");
-		MenuOptionsScreen_AddInt(s,  "Music volume",
+		MenuOptionsScreen_AddInt(s,  "Volumen de musica",
 			   0, 100,  DEFAULT_MUSIC_VOLUME,
 			MiO_GetMusic,     MiO_SetMusic, NULL);
-		MenuOptionsScreen_AddInt(s,  "Sounds volume",
+		MenuOptionsScreen_AddInt(s,  "Volumen de sonidos",
 			   0, 100,  DEFAULT_SOUNDS_VOLUME,
 			MiO_GetSounds,  MiO_SetSounds, NULL);
 
-		MenuOptionsScreen_AddBool(s, "Block physics",
+		MenuOptionsScreen_AddBool(s, "Fisicas en bloques",
 			MiO_GetPhysics, MiO_SetPhysics, NULL);
-		MenuOptionsScreen_AddBool(s, "Smooth camera",
+		MenuOptionsScreen_AddBool(s, "Camara de cine",
 			MiO_GetCamera, MiO_SetCamera, NULL);
-		MenuOptionsScreen_AddBool(s, "View bobbing",
+		MenuOptionsScreen_AddBool(s, "Mostrar balanceo",
 			MiO_GetViewBob, MiO_SetViewBob, NULL);
-		MenuOptionsScreen_AddBool(s, "Invert mouse",
+		MenuOptionsScreen_AddBool(s, "Invertir mouse",
 			MiO_GetInvert,  MiO_SetInvert, NULL);
-		MenuOptionsScreen_AddInt(s,  "Mouse sensitivity", 
+		MenuOptionsScreen_AddInt(s,  "Sensibilidad del mouse", 
 #ifdef CC_BUILD_WIN
 			   1, 200, 40,
 #else

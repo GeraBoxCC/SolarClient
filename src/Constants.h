@@ -6,14 +6,14 @@ Copyright 2014-2025 ClassiCube | Licensed under BSD-3
 */
 
 #define GAME_MAX_CMDARGS 5
-#define GAME_APP_VER "1.4.0"
+#define GAME_APP_VER "1.0"
 
 
-#define GAME_APP_NAME  "ClassiCube 1.4.0"
+#define GAME_APP_NAME  "CubeGX 1.0"
 #if defined CC_BUILD_WEB
-#define GAME_APP_TITLE "ClassiCube"
+#define GAME_APP_TITLE "CubeGX"
 #else
-#define GAME_APP_TITLE "ClassiCube 1.4.0"
+#define GAME_APP_TITLE "CubeGX 1.0"
 #endif
 
 /* Max number of characters classic strings can have */
@@ -62,7 +62,6 @@ Copyright 2014-2025 ClassiCube | Licensed under BSD-3
 #define FACE_BIT_ZMAX (1 << FACE_ZMAX)
 #define FACE_BIT_YMIN (1 << FACE_YMIN) 
 #define FACE_BIT_YMAX (1 << FACE_YMAX)
-#define FACE_BITS_ALL 0x3F
 
 enum SKIN_TYPE { SKIN_64x32, SKIN_64x64, SKIN_64x64_SLIM, SKIN_INVALID = 0xF0 };
 #define DRAWER2D_MAX_COLORS 256

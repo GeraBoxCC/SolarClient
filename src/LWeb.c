@@ -314,11 +314,11 @@ static void SignInTask_LogError(const cc_string* str) {
 	cc_string err;
 
 	if (String_CaselessEqualsConst(str, "username") || String_CaselessEqualsConst(str, "password")) {
-		SignInTask.error   = "&cWrong username or password";
+		SignInTask.error   = "&cUsuario o contra incorrectos";
 	} else if (String_CaselessEqualsConst(str, "verification")) {
-		SignInTask.error   = "&cAccount verification required";
+		SignInTask.error   = "&cSe necesita verificar la cuenta";
 	} else if (String_CaselessEqualsConst(str, "login_code")) {
-		SignInTask.error   = "&cLogin code required (Check your emails)";
+		SignInTask.error   = "&cCodigo de sesion requerido\n(revisa tu email)";
 		SignInTask.needMFA = true;
 	} else if (str->length) {
 		String_InitArray_NT(err, errBuffer);

@@ -498,8 +498,8 @@ static void PauseScreenBase_ContextRecreated(struct PauseScreen* s, struct FontD
 	Screen_UpdateVb(s);
 	Gui_MakeTitleFont(titleFont);
 	Menu_SetButtons(s->btns, titleFont, s->descs, s->descsCount);
-	ButtonWidget_SetConst(&s->back, "Back to game", titleFont);
-	TextWidget_SetConst(&s->title,  "Game menu", titleFont);
+	ButtonWidget_SetConst(&s->back, "Volver", titleFont);
+	TextWidget_SetConst(&s->title,  "Menu del juego", titleFont);
 }
 
 static void PauseScreenBase_AddWidgets(struct PauseScreen* s, int width) {
@@ -528,7 +528,7 @@ static void PauseScreen_ContextRecreated(void* screen) {
 	struct FontDesc titleFont;
 	PauseScreenBase_ContextRecreated(s, &titleFont);
 
-	ButtonWidget_SetConst(&s->quit, "Quit game", &titleFont);
+	ButtonWidget_SetConst(&s->quit, "Salir", &titleFont);
 	PauseScreen_CheckHacksAllowed(s);
 	Font_Free(&titleFont);
 }
@@ -800,7 +800,7 @@ static void EditHotkeyScreen_UpdateBaseKey(struct EditHotkeyScreen* s) {
 	String_InitArray(text, textBuffer);
 
 	if (s->selectedI == 0) {
-		String_AppendConst(&text, "Key: press a key..");
+		String_AppendConst(&text, "Key: presiona una tecla..");
 	} else {
 		String_AppendConst(&text, "Key: ");
 		String_AppendConst(&text, Input_DisplayNames[s->curHotkey.trigger]);
@@ -813,7 +813,7 @@ static void EditHotkeyScreen_UpdateModifiers(struct EditHotkeyScreen* s) {
 	String_InitArray(text, textBuffer);
 
 	if (s->selectedI == 1) {
-		String_AppendConst(&text, "Modifiers: press a key..");
+		String_AppendConst(&text, "Modifiers: presiona una tecla..");
 	} else {
 		String_AppendConst(&text, "Modifiers:");
 		EditHotkeyScreen_MakeFlags(s->curHotkey.mods, &text);
@@ -827,7 +827,7 @@ static void EditHotkeyScreen_UpdateLeaveOpen(struct EditHotkeyScreen* s) {
 
 	String_AppendConst(&text, "Input stays open: ");
 	String_AppendConst(&text, 
-		(s->curHotkey.flags & HOTKEY_FLAG_STAYS_OPEN) ? "ON" : "OFF");
+		(s->curHotkey.flags & HOTKEY_FLAG_STAYS_OPEN) ? "Si" : "No");
 	ButtonWidget_Set(&s->btns[2], &text, &s->titleFont);
 }
 
@@ -957,10 +957,10 @@ static void EditHotkeyScreen_ContextRecreated(void* screen) {
 	EditHotkeyScreen_UpdateModifiers(s);
 	EditHotkeyScreen_UpdateLeaveOpen(s);
 
-	ButtonWidget_SetConst(&s->btns[3], existed ? "Save changes" : "Add hotkey", &s->titleFont);
-	ButtonWidget_SetConst(&s->btns[4], existed ? "Remove hotkey" : "Cancel",    &s->titleFont);
+	ButtonWidget_SetConst(&s->btns[3], existed ? "Guardar cambios" : "Agregar hotkey", &s->titleFont);
+	ButtonWidget_SetConst(&s->btns[4], existed ? "Eliminar hotkey" : "Cancelar",    &s->titleFont);
 	TextInputWidget_SetFont(&s->input, &s->textFont);
-	ButtonWidget_SetConst(&s->cancel, "Cancel", &s->titleFont);
+	ButtonWidget_SetConst(&s->cancel, "Cancelar", &s->titleFont);
 }
 
 static void EditHotkeyScreen_Update(void* screen, float delta) {
@@ -1012,7 +1012,7 @@ static void EditHotkeyScreen_Init(void* screen) {
 
 	TextInputWidget_Add(s, &s->input, 500, &text, &desc);
 	AddPrimaryButton(s,    &s->cancel, Menu_SwitchHotkeys);
-	s->input.onscreenPlaceholder = "Hotkey text";
+	s->input.onscreenPlaceholder = "Texto de hotkey";
 
 	s->maxVertices = Screen_CalcDefaultMaxVertices(s);
 }
@@ -1166,15 +1166,15 @@ static void GenLevelScreen_ContextRecreated(void* screen) {
 	TextInputWidget_SetFont(&s->inputs[2], &s->textFont);
 	TextInputWidget_SetFont(&s->inputs[3], &s->textFont);
 
-	TextWidget_SetConst(&s->labels[0], "Width:",  &s->textFont);
-	TextWidget_SetConst(&s->labels[1], "Height:", &s->textFont);
-	TextWidget_SetConst(&s->labels[2], "Length:", &s->textFont);
-	TextWidget_SetConst(&s->labels[3], "Seed:",   &s->textFont);
+	TextWidget_SetConst(&s->labels[0], "Ancho:",  &s->textFont);
+	TextWidget_SetConst(&s->labels[1], "Alto:", &s->textFont);
+	TextWidget_SetConst(&s->labels[2], "Altura:", &s->textFont);
+	TextWidget_SetConst(&s->labels[3], "Semilla:",   &s->textFont);
 	
-	TextWidget_SetConst(&s->title,       "Generate new level", &s->textFont);
-	ButtonWidget_SetConst(&s->flatgrass, "Flatgrass",          &titleFont);
+	TextWidget_SetConst(&s->title,       "Generar nuevo nivel", &s->textFont);
+	ButtonWidget_SetConst(&s->flatgrass, "Mundo plano",          &titleFont);
 	ButtonWidget_SetConst(&s->vanilla,   "Vanilla",            &titleFont);
-	ButtonWidget_SetConst(&s->cancel,    "Cancel",             &titleFont);
+	ButtonWidget_SetConst(&s->cancel,    "Cancelar",             &titleFont);
 	Font_Free(&titleFont);
 }
 
@@ -1273,12 +1273,12 @@ static void ClassicGenScreen_ContextRecreated(void* screen) {
 
 	Screen_UpdateVb(screen);
 	Gui_MakeTitleFont(&titleFont);
-	TextWidget_SetConst(&s->title, "Generate new level", &titleFont);
+	TextWidget_SetConst(&s->title, "Generar nuevo mapa", &titleFont);
 
-	ButtonWidget_SetConst(&s->btns[0], "Small",  &titleFont);
+	ButtonWidget_SetConst(&s->btns[0], "Chico",  &titleFont);
 	ButtonWidget_SetConst(&s->btns[1], "Normal", &titleFont);
-	ButtonWidget_SetConst(&s->btns[2], "Huge",   &titleFont);
-	ButtonWidget_SetConst(&s->cancel,  "Cancel", &titleFont);
+	ButtonWidget_SetConst(&s->btns[2], "Enorme",   &titleFont);
+	ButtonWidget_SetConst(&s->cancel,  "Cancelar", &titleFont);
 	Font_Free(&titleFont);
 }
 
@@ -1337,7 +1337,7 @@ static struct SaveLevelScreen {
 
 static void SaveLevelScreen_UpdateSave(struct SaveLevelScreen* s) {
 	ButtonWidget_SetConst(&s->save, 
-		s->save.optName ? "&cOverwrite existing?" : "Save", &s->titleFont);
+		s->save.optName ? "&cSobreescribir existente?" : "Guardar", &s->titleFont);
 }
 
 static void SaveLevelScreen_RemoveOverwrites(struct SaveLevelScreen* s) {
@@ -1360,7 +1360,7 @@ static cc_result DoSaveMap(const cc_string* path, struct GZipState* state) {
 
 	Platform_EncodePath(&raw_path, path);
 	res = Stream_CreatePath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "creating", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "Creando", &raw_path); return res; }
 
 	GZip_MakeStream(&compStream, state, &stream);
 
@@ -1374,16 +1374,16 @@ static cc_result DoSaveMap(const cc_string* path, struct GZipState* state) {
 
 	if (res) {
 		stream.Close(&stream);
-		Logger_IOWarn2(res, "encoding", &raw_path); return res;
+		Logger_IOWarn2(res, "Codificando", &raw_path); return res;
 	}
 
 	if ((res = compStream.Close(&compStream))) {
 		stream.Close(&stream);
-		Logger_IOWarn2(res, "closing", &raw_path); return res;
+		Logger_IOWarn2(res, "Cerrando", &raw_path); return res;
 	}
 
 	res = stream.Close(&stream);
-	if (res) { Logger_IOWarn2(res, "closing", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "Cerrando", &raw_path); return res; }
 	return 0;
 }
 
@@ -1413,7 +1413,7 @@ static void SaveLevelScreen_Save(void* screen, void* widget) {
 	cc_result res;
 
 	if (!file.length) {
-		TextWidget_SetConst(&s->desc, "&ePlease enter a filename", &s->textFont);
+		TextWidget_SetConst(&s->desc, "&ePor favor ingresa un nombre de archivo", &s->textFont);
 		return;
 	}
 
@@ -1431,14 +1431,14 @@ static void SaveLevelScreen_Save(void* screen, void* widget) {
 	SaveLevelScreen_RemoveOverwrites(s);
 	if ((res = SaveLevelScreen_SaveMap(&path))) return;
 
-	Chat_Add1("&eSaved map to: %s", &path);
+	Chat_Add1("&eMapa guardado en: %s", &path);
 	CPE_SendNotifyAction(NOTIFY_ACTION_LEVEL_SAVED, 0);
 }
 
 static void SaveLevelScreen_UploadCallback(const cc_string* path) {
 	cc_result res = SaveLevelScreen_SaveMap(path);
 	if (!res) {
-		Chat_Add1("&eSaved map to: %s", path);
+		Chat_Add1("&eMapa guardado en: %s", path);
 		CPE_SendNotifyAction(NOTIFY_ACTION_LEVEL_SAVED, 0);
 	}
 }
@@ -1461,7 +1461,7 @@ static void SaveLevelScreen_File(void* screen, void* b) {
 
 	res = Window_SaveFileDialog(&args);
 	if (res == SFD_ERR_NEED_DEFAULT_NAME) {
-		TextWidget_SetConst(&s->desc, "&ePlease enter a filename", &s->textFont);
+		TextWidget_SetConst(&s->desc, "&ePor favor ingresa un nombre de archivo", &s->textFont);
 	} else if (res) {
 		Logger_SimpleWarn(res, "showing save file dialog");
 	}
@@ -1507,11 +1507,11 @@ static void SaveLevelScreen_ContextRecreated(void* screen) {
 	SaveLevelScreen_UpdateSave(s);
 
 	TextInputWidget_SetFont(&s->input,                &s->textFont);
-	ButtonWidget_SetConst(&s->cancel, "Cancel",       &s->titleFont);
+	ButtonWidget_SetConst(&s->cancel, "Cancelar",       &s->titleFont);
 #ifdef CC_BUILD_WEB
 	ButtonWidget_SetConst(&s->file,   "Download",     &s->titleFont);
 #else
-	ButtonWidget_SetConst(&s->file,   "Save file...", &s->titleFont);
+	ButtonWidget_SetConst(&s->file,   "Guardar archivo...", &s->titleFont);
 #endif
 }
 
@@ -1547,7 +1547,7 @@ static void SaveLevelScreen_Init(void* screen) {
 	Menu_SelectWidget((struct Screen*)s, 3); /* s->input */
 
 	TextWidget_Add(s, &s->desc);
-	s->input.onscreenPlaceholder = "Map name";
+	s->input.onscreenPlaceholder = "Nombre de mapa";
 	s->input.base.OnTextChanged  = SaveLevelScreen_OnInputTextChanged;
 
 	s->maxVertices = Screen_CalcDefaultMaxVertices(s);
@@ -1638,11 +1638,11 @@ static void TexturePackScreen_ActionFunc(void* s, void* w) {
 
 void TexturePackScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
-	s->titleText   = "Select a texture pack";
+	s->titleText   = "Selecciona paquete de texturas";
 #ifdef CC_BUILD_WEB
 	s->actionText = "Upload";
 #else
-	s->actionText = "Load file...";
+	s->actionText = "Cargar archivo...";
 #endif
 
 	s->ActionClick = TexturePackScreen_ActionFunc;
@@ -1718,8 +1718,8 @@ static void FontListScreen_ActionFunc(void* s, void* w) {
 
 void FontListScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
-	s->titleText   = "Select a font";
-	s->actionText  = "Load font...";
+	s->titleText   = "Selecciona una fuente de texto";
+	s->actionText  = "Seleccionar fuente...";
 	s->ActionClick = FontListScreen_ActionFunc;
 
 	s->LoadEntries = FontListScreen_LoadEntries;
@@ -1794,8 +1794,8 @@ static void HotkeyListScreen_ActionFunc(void* s, void* w) {
 
 void HotkeyListScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
-	s->titleText   = "Modify hotkeys";
-	s->actionText  = "New hotkey...";
+	s->titleText   = "Modificar hotkey";
+	s->actionText  = "Agregar hotkey...";
 	
 	s->ActionClick = HotkeyListScreen_ActionFunc;
 	s->LoadEntries = HotkeyListScreen_LoadEntries;
@@ -1860,11 +1860,11 @@ static void LoadLevelScreen_ActionFunc(void* s, void* w) {
 
 void LoadLevelScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
-	s->titleText   = "Load level";
+	s->titleText   = "Cargar nivel";
 #ifdef CC_BUILD_WEB
 	s->actionText = "Upload";
 #else
-	s->actionText = "Load file...";
+	s->actionText = "Cargar archivo...";
 #endif
 	
 	s->ActionClick = LoadLevelScreen_ActionFunc;
@@ -2057,7 +2057,7 @@ static void KeyBindsScreen_ContextRecreated(void* screen) {
 
 	TextWidget_SetConst(&s->title, s->titleText, &s->titleFont);
 	TextWidget_SetConst(&s->msg,   s->msgText,   &textFont);
-	ButtonWidget_SetConst(&s->back, "Done",      &s->titleFont);
+	ButtonWidget_SetConst(&s->back, "Listo",      &s->titleFont);
 
 	Font_Free(&textFont);
 	if (!s->leftPage && !s->rightPage) return;	
@@ -2507,7 +2507,7 @@ static void TexIdsOverlay_ContextRecreated(void* screen) {
 	Font_Free(&textFont);
 	
 	Gui_MakeTitleFont(&titleFont);
-	TextWidget_SetConst(&s->title, "Texture ID reference sheet", &titleFont);
+	TextWidget_SetConst(&s->title, "Muestra de referencia de ID de textura", &titleFont);
 	Font_Free(&titleFont);
 }
 
@@ -2666,7 +2666,7 @@ static struct UrlWarningOverlay {
 static void UrlWarningOverlay_OpenUrl(void* screen, void* b) {
 	struct UrlWarningOverlay* s = (struct UrlWarningOverlay*)screen;
 	cc_result res = Process_StartOpen(&s->url);
-	if (res) Logger_SimpleWarn2(res, "opening url in browser", &s->url);
+	if (res) Logger_SimpleWarn2(res, "abriendo URL en el navegador", &s->url);
 	Gui_Remove((struct Screen*)s);
 }
 
@@ -2684,12 +2684,12 @@ static void UrlWarningOverlay_ContextRecreated(void* screen) {
 	Gui_MakeTitleFont(&titleFont);
 	Gui_MakeBodyFont(&textFont);
 
-	TextWidget_SetConst(&s->lbls[0], "&eAre you sure you want to open this link?", &titleFont);
+	TextWidget_SetConst(&s->lbls[0], "&eEstas seguro de abrir este enlace?", &titleFont);
 	TextWidget_Set(&s->lbls[1],      &s->url,                                      &textFont);
-	TextWidget_SetConst(&s->lbls[2], "Be careful - links from strangers may be websites that", &textFont);
-	TextWidget_SetConst(&s->lbls[3], " have viruses, or things you may not want to open/see.", &textFont);
+	TextWidget_SetConst(&s->lbls[2], "Tenga cuidado: los enlaces de extraños pueden ser sitios web que", &textFont);
+	TextWidget_SetConst(&s->lbls[3], " contienen virus o cosas que quizás no quieras abrir/ver.", &textFont);
 
-	ButtonWidget_SetConst(&s->btns[0], "Yes", &titleFont);
+	ButtonWidget_SetConst(&s->btns[0], "Si", &titleFont);
 	ButtonWidget_SetConst(&s->btns[1], "No",  &titleFont);
 	Font_Free(&titleFont);
 	Font_Free(&textFont);
@@ -2809,16 +2809,16 @@ static void TexPackOverlay_UpdateLine3(struct TexPackOverlay* s) {
 	float contentLengthMB;
 
 	if (s->deny) {
-		TextWidget_SetConst(&s->lbls[3], "Sure you don't want to download the texture pack?", &s->textFont);
+		TextWidget_SetConst(&s->lbls[3], "Seguro de no descargar el paquete de texturas?", &s->textFont);
 	} else if (s->contentLength) {
 		String_InitArray(contents, contentsBuffer);
 		contentLengthMB = s->contentLength / (1024.0f * 1024.0f);
-		String_Format1(&contents, "Download size: %f3 MB", &contentLengthMB);
+		String_Format1(&contents, "Peso de descarga: %f3 MB", &contentLengthMB);
 		TextWidget_Set(&s->lbls[3], &contents, &s->textFont);
 	} else if (s->gotContent) {
-		TextWidget_SetConst(&s->lbls[3], "Download size: Unknown", &s->textFont);
+		TextWidget_SetConst(&s->lbls[3], "Peso de descarga: desconocido", &s->textFont);
 	} else {
-		TextWidget_SetConst(&s->lbls[3], "Download size: Determining...", &s->textFont);
+		TextWidget_SetConst(&s->lbls[3], "Peso de descarga: determinando...", &s->textFont);
 	}
 }
 
@@ -2849,21 +2849,21 @@ static void TexPackOverlay_ContextRecreated(void* screen) {
 	Gui_MakeTitleFont(&titleFont);
 	Gui_MakeBodyFont(&s->textFont);
 
-	TextWidget_SetConst(&s->lbls[0], s->deny  ? "&eYou might be missing out." 
-		: "Do you want to download the server's texture pack?", &titleFont);
-	TextWidget_SetConst(&s->lbls[1], !s->deny ? "Texture pack url:"
-		: "Texture packs can play a vital role in the look and feel of maps.", &s->textFont);
+	TextWidget_SetConst(&s->lbls[0], s->deny  ? "&ePuede que te lo estés perdiendo." 
+		: "Quieres descargar el paquete de texturas del servidor?", &titleFont);
+	TextWidget_SetConst(&s->lbls[1], !s->deny ? "URL de la textura:"
+		: "Los paquetes de texturas pueden desempeñar un papel vital en la apariencia de los mapas.", &s->textFont);
 	TexPackOverlay_UpdateLine2(s);
 	TexPackOverlay_UpdateLine3(s);
 
-	ButtonWidget_SetConst(&s->btns[0], s->deny ? "I'm sure" : "Yes", &titleFont);
-	ButtonWidget_SetConst(&s->btns[1], s->deny ? "Go back"  : "No",  &titleFont);
+	ButtonWidget_SetConst(&s->btns[0], s->deny ? "Estoy seguro" : "Si", &titleFont);
+	ButtonWidget_SetConst(&s->btns[1], s->deny ? "Volver"  : "No",  &titleFont);
 	s->btns[0].MenuClick = s->deny ? TexPackOverlay_ConfirmNoClick : TexPackOverlay_YesClick;
 	s->btns[1].MenuClick = s->deny ? TexPackOverlay_GoBackClick    : TexPackOverlay_NoClick;
 
 	if (!s->deny) {
-		ButtonWidget_SetConst(&s->btns[2], "Always yes", &titleFont);
-		ButtonWidget_SetConst(&s->btns[3], "Always no",  &titleFont);
+		ButtonWidget_SetConst(&s->btns[2], "Siempre si", &titleFont);
+		ButtonWidget_SetConst(&s->btns[3], "Siempre no",  &titleFont);
 		s->btns[2].MenuClick = TexPackOverlay_YesClick;
 		s->btns[3].MenuClick = TexPackOverlay_NoClick;
 		s->btns[2].meta.val  = 1;
@@ -2946,10 +2946,10 @@ static void NostalgiaMenuScreen_ContextRecreated(void* screen) {
 	Screen_UpdateVb(screen);
 	Gui_MakeTitleFont(&titleFont);
 
-	TextWidget_SetConst(&s->title, "Nostalgia options", &titleFont);
-	ButtonWidget_SetConst(&s->btnA, "Appearance",       &titleFont);
-	ButtonWidget_SetConst(&s->btnF, "Functionality",    &titleFont);
-	ButtonWidget_SetConst(&s->done,    "Done",          &titleFont);
+	TextWidget_SetConst(&s->title, "Opciones de nostalgia", &titleFont);
+	ButtonWidget_SetConst(&s->btnA, "Apariencia",       &titleFont);
+	ButtonWidget_SetConst(&s->btnF, "Funcionalidad",    &titleFont);
+	ButtonWidget_SetConst(&s->done,    "Listo",          &titleFont);
 
 	Font_Free(&titleFont);
 }

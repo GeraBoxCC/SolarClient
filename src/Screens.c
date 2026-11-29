@@ -103,13 +103,13 @@ static void HUDScreen_RemakeLine1(struct HUDScreen* s) {
 	} else if (fps == 0) {
 		/* Running at less than 1 FPS.. */
 		real_fps = s->frames / s->accumulator;
-		String_Format1(&status, "%f1 fps, ", &real_fps);
+		String_Format1(&status, "%f1 FPS, ", &real_fps);
 	} else {
-		String_Format1(&status, "%i fps, ", &fps);
+		String_Format1(&status, "%i FPS, ", &fps);
 	}
 
 	if (Game_ClassicMode) {
-		String_Format1(&status, "%i chunk updates", &Game.ChunkUpdates);
+		String_Format1(&status, "%i actualizaciones de chunks", &Game.ChunkUpdates);
 	} else {
 		if (Game.ChunkUpdates) {
 			String_Format1(&status, "%i chunks/s, ", &Game.ChunkUpdates);
@@ -119,7 +119,7 @@ static void HUDScreen_RemakeLine1(struct HUDScreen* s) {
 		String_Format1(&status, "%i vertices", &indices);
 
 		ping = Ping_AveragePingMS();
-		if (ping) String_Format1(&status, ", ping %i ms", &ping);
+		if (ping) String_Format1(&status, ", ping %ims", &ping);
 	}
 	TextWidget_Set(&s->line1, &status, &s->font);
 	s->dirty = true;
@@ -182,9 +182,9 @@ static void HUDScreen_RemakeLine2(struct HUDScreen* s) {
 		String_Format1(&status, "Zoom fov %i  ", &Camera.Fov);
 	}
 
-	if (hacks->Flying) String_AppendConst(&status, "Fly ON   ");
-	if (speed)         String_Format1(&status, "Speed %f1x   ", &speed);
-	if (hacks->Noclip) String_AppendConst(&status, "Noclip ON   ");
+	if (hacks->Flying) String_AppendConst(&status, "&aVolar activado   ");
+	if (speed)         String_Format1(&status, "Velocidad %f1x   ", &speed);
+	if (hacks->Noclip) String_AppendConst(&status, "&aNoclip activado   ");
 
 	TextWidget_Set(&s->line2, &status, &s->font);
 }
@@ -203,7 +203,7 @@ static void HUDScreen_ContextLost(void* screen) {
 
 static void HUDScreen_ContextRecreated(void* screen) {	
 	static const cc_string chars  = String_FromConst("0123456789-, ()");
-	static const cc_string prefix = String_FromConst("Position: ");
+	static const cc_string prefix = String_FromConst("Coordenadas: ");
 
 	struct HUDScreen* s = (struct HUDScreen*)screen;
 	Screen_UpdateVb(s);
@@ -787,7 +787,7 @@ static void TabListOverlay_ContextRecreated(void* screen) {
 	Font_Make(&s->font, size, FONT_FLAGS_PADDING);
 	s->usedCount = 0;
 
-	TextWidget_SetConst(&s->title, "Connected players:", &s->font);
+	TextWidget_SetConst(&s->title, "Jugadores conectados:", &s->font);
 	Font_SetPadding(&s->font, 1);
 	Screen_UpdateVb(screen);
 
@@ -1438,7 +1438,7 @@ void ChatScreen_OpenInput(const cc_string* text) {
 	String_Copy(&s->input.base.text, text);
 
 	OpenKeyboardArgs_Init(&args, text, KEYBOARD_TYPE_TEXT | KEYBOARD_FLAG_SEND);
-	args.placeholder = "Enter chat";
+	args.placeholder = "Entrar al chat";
 	args.multiline   = true;
 	args.yOffset     = 30;
 	OnscreenKeyboard_Open(&args);
@@ -1525,11 +1525,11 @@ static void SpecialTextScreen_UpdateTexpackStatus(struct SpecialTextScreen* s) {
 	String_InitArray(msg, msgBuffer);
 
 	if (progress == HTTP_PROGRESS_MAKING_REQUEST) {
-		String_AppendConst(&msg, "&eRetrieving texture pack..");
+		String_AppendConst(&msg, "&eRecuperando paquete de texturas..");
 	} else if (progress == HTTP_PROGRESS_FETCHING_DATA) {
-		String_AppendConst(&msg, "&eDownloading texture pack");
+		String_AppendConst(&msg, "&eDescargando paquete de texturas");
 	} else if (progress >= 0 && progress <= 100) {
-		String_Format1(&msg, "&eDownloading texture pack (&7%i&e%%)", &progress);
+		String_Format1(&msg, "&eDescargando paquete de texturas (&7%i&e%%)", &progress);
 	}
 	Chat_AddOf(&msg, MSG_TYPE_EXTRASTATUS_1);
 }
@@ -1724,7 +1724,7 @@ static struct InventoryScreen {
 static void InventoryScreen_GetTitleText(cc_string* desc, BlockID block) {
 	cc_string name;
 	int block_ = block;
-	if (Game_PureClassic) { String_AppendConst(desc, "Select block"); return; }
+	if (Game_PureClassic) { String_AppendConst(desc, "Seleccionar bloque"); return; }
 	if (block == BLOCK_AIR) return;
 
 	name = Block_UNSAFE_GetName(block);
@@ -2155,7 +2155,7 @@ static void GeneratingScreen_EndGeneration(void) {
 	struct LocationUpdate update;
 
 	World_SetNewMap(Gen_Blocks, World.Width, World.Height, World.Length);
-	if (!Gen_Blocks) { Chat_AddRaw("&cFailed to generate the map."); return; }
+	if (!Gen_Blocks) { Chat_AddRaw("&cError al generar el mapa."); return; }
 	Gen_Blocks = NULL;
 
 	update.flags = LU_HAS_POS | LU_HAS_YAW | LU_HAS_PITCH;
@@ -2192,8 +2192,8 @@ static const struct ScreenVTABLE GeneratingScreen_VTABLE = {
 	LoadingScreen_Layout, LoadingScreen_ContextLost, LoadingScreen_ContextRecreated
 };
 void GeneratingScreen_Show(void) {
-	static const cc_string title   = String_FromConst("Generating level");
-	static const cc_string message = String_FromConst("Generating..");
+	static const cc_string title   = String_FromConst("Generando nivel");
+	static const cc_string message = String_FromConst("Generando..");
 
 	LoadingScreen.VTABLE = &GeneratingScreen_VTABLE;
 	LoadingScreen_ShowCommon(&title, &message);
@@ -2237,12 +2237,12 @@ static void DisconnectScreen_UpdateReconnect(struct DisconnectScreen* s) {
 		secsLeft = Math_Ceil(s->delayLeft);
 
 		if (secsLeft > 0) {
-			String_Format1(&msg, "Reconnect in %i", &secsLeft);
+			String_Format1(&msg, "Reconectar en %i", &secsLeft);
 		}
 		Widget_SetDisabled(&s->reconnect, secsLeft > 0);
 	}
 
-	if (!msg.length) String_AppendConst(&msg, "Reconnect");
+	if (!msg.length) String_AppendConst(&msg, "Reconectar");
 	ButtonWidget_Set(&s->reconnect, &msg, &s->titleFont);
 }
 
@@ -2263,7 +2263,7 @@ static void DisconnectScreen_ContextRecreated(void* screen) {
 	TextWidget_Set(&s->message, &s->messageStr, &s->messageFont);
 
 	DisconnectScreen_UpdateReconnect(s);
-	ButtonWidget_SetConst(&s->quit, "Quit game", &s->titleFont);
+	ButtonWidget_SetConst(&s->quit, "Salir del juego", &s->titleFont);
 }
 
 static void DisconnectScreen_OnReconnect(void* s, void* w) {
@@ -2331,8 +2331,8 @@ static const struct ScreenVTABLE DisconnectScreen_VTABLE = {
 	DisconnectScreen_Layout, DisconnectScreen_ContextLost, DisconnectScreen_ContextRecreated
 };
 void DisconnectScreen_Show(const cc_string* title, const cc_string* message) {
-	static const cc_string kick = String_FromConst("Kicked ");
-	static const cc_string ban  = String_FromConst("Banned ");
+	static const cc_string kick = String_FromConst("Expulsado ");
+	static const cc_string ban  = String_FromConst("Baneado ");
 	cc_string why; char whyBuffer[STRING_SIZE];
 	struct DisconnectScreen* s = &DisconnectScreen;
 	int i;

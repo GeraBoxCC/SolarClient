@@ -40,30 +40,39 @@ static struct ChunkInfo** sortedChunks;
 static struct ChunkInfo** renderChunks;
 /* Number of actually used pointers in the renderChunks array. Entries past this are ignored and skipped. */
 static int renderChunksCount;
+/* Distance of each chunk from the camera. */
+static cc_uint32* distances;
 /* Maximum number of chunk updates that can be performed in one frame. */
 static int maxChunkUpdates;
 /* Cached number of chunks in the world */
 static int chunksCount;
 
 static void ChunkInfo_Init(struct ChunkInfo* chunk, int x, int y, int z) {
-	chunk->centreX = x + HALF_CHUNK_SIZE; 
-	chunk->centreY = y + HALF_CHUNK_SIZE; 
+	chunk->centreX = x + HALF_CHUNK_SIZE; chunk->centreY = y + HALF_CHUNK_SIZE; 
 	chunk->centreZ = z + HALF_CHUNK_SIZE;
 #if CC_GFX_BACKEND != CC_GFX_BACKEND_GL11
 	chunk->vb = 0;
 #endif
 
-	chunk->index     = World_ChunkPack(x >> CHUNK_SHIFT, y >> CHUNK_SHIFT, z >> CHUNK_SHIFT);
-	chunk->flags     = CHUNK_FLAG_VISIBLE | CHUNK_FLAG_DIRTY; 
-	chunk->drawFlags = 0;
+	chunk->visible  = true;  
+	chunk->empty    = false;
+	chunk->allAir   = false;
+	chunk->noData   = true;
+	chunk->dirty    = true;
+	chunk->skipClip = false;
+
+	chunk->drawXMin = false; chunk->drawXMax = false; chunk->drawZMin = false;
+	chunk->drawZMax = false; chunk->drawYMin = false; chunk->drawYMax = false;
+
+	chunk->normalParts      = NULL;
+	chunk->translucentParts = NULL;
 }
 
 static CC_INLINE void ChunkInfo_Refresh(struct ChunkInfo* chunk) {
-	/* do not recreate chunks completely air */
-	if (chunk->flags & CHUNK_FLAG_ALL_AIR) return;
+	if (chunk->allAir) return; /* do not recreate chunks completely air */
 
-	chunk->flags &= ~CHUNK_FLAG_EMPTY;
-	chunk->flags |=  CHUNK_FLAG_DIRTY;
+	chunk->empty = false;
+	chunk->dirty = true;
 }
 
 /* Index of maximum used 1D atlas + 1 */
@@ -99,7 +108,7 @@ static void CheckWeather(float delta) {
 }
 
 #ifdef CC_CLIPPING_FLAGS
-	#define DrawBatch(count, start) Gfx_DrawIndexedTris_T2fC4b(count, start, (chunk->flags & CHUNK_FLAG_SKIP_CLIP) ? DRAW_HINT_NOCLIP : 0)
+	#define DrawBatch(count, start) Gfx_DrawIndexedTris_T2fC4b(count, start, info->skipClip ? DRAW_HINT_NOCLIP : 0)
 #else
 	#define DrawBatch(count, start) Gfx_DrawIndexedTris_T2fC4b(count, start, 0)
 #endif
@@ -127,41 +136,37 @@ if (drawMin && drawMax) { \
 }
 
 static void RenderNormalBatch(int batch) {
-	struct ChunkPartInfo* partsBase = MapRenderer_PartsNormal;
 	int batchOffset = chunksCount * batch;
-	struct ChunkInfo* chunk;
+	struct ChunkInfo* info;
 	struct ChunkPartInfo part;
 	cc_bool drawMin, drawMax;
 	int i, offset, count;
-	cc_uint8 flags;
 
-	for (i = 0; i < renderChunksCount; i++) 
-	{
-		chunk = renderChunks[i];
-		if (!(chunk->flags & CHUNK_FLAG_NORM_PARTS)) continue;
+	for (i = 0; i < renderChunksCount; i++) {
+		info = renderChunks[i];
+		if (!info->normalParts) continue;
 
-		part = partsBase[chunk->index + batchOffset];
+		part = info->normalParts[batchOffset];
 		if (part.offset < 0) continue;
 		hasNormParts[batch] = true;
 
 #if CC_GFX_BACKEND != CC_GFX_BACKEND_GL11
-		Gfx_BindVb_Textured(chunk->vb);
+		Gfx_BindVb_Textured(info->vb);
 #endif
-		flags = chunk->drawFlags;
 
 		offset  = part.offset + part.spriteCount;
-		drawMin = (flags & FACE_BIT_XMIN) && part.counts[FACE_XMIN];
-		drawMax = (flags & FACE_BIT_XMAX) && part.counts[FACE_XMAX];
+		drawMin = info->drawXMin && part.counts[FACE_XMIN];
+		drawMax = info->drawXMax && part.counts[FACE_XMAX];
 		DrawNormalFaces(FACE_XMIN, FACE_XMAX);
 
 		offset  += part.counts[FACE_XMIN] + part.counts[FACE_XMAX];
-		drawMin = (flags & FACE_BIT_ZMIN) && part.counts[FACE_ZMIN];
-		drawMax = (flags & FACE_BIT_ZMAX) && part.counts[FACE_ZMAX];
+		drawMin = info->drawZMin && part.counts[FACE_ZMIN];
+		drawMax = info->drawZMax && part.counts[FACE_ZMAX];
 		DrawNormalFaces(FACE_ZMIN, FACE_ZMAX);
 
 		offset  += part.counts[FACE_ZMIN] + part.counts[FACE_ZMAX];
-		drawMin = (flags & FACE_BIT_YMIN) && part.counts[FACE_YMIN];
-		drawMax = (flags & FACE_BIT_YMAX) && part.counts[FACE_YMAX];
+		drawMin = info->drawYMin && part.counts[FACE_YMIN];
+		drawMax = info->drawYMax && part.counts[FACE_YMAX];
 		DrawNormalFaces(FACE_YMIN, FACE_YMAX);
 
 		if (!part.spriteCount) continue;
@@ -177,19 +182,19 @@ static void RenderNormalBatch(int batch) {
 		Gfx_SetFaceCulling(false);
 		continue;
 #endif
-		if (flags & (FACE_BIT_XMAX | FACE_BIT_ZMIN)) {
+		if (info->drawXMax || info->drawZMin) {
 			DrawBatch(count, offset); Game_Vertices += count;
 		} offset += count;
 
-		if (flags & (FACE_BIT_XMIN | FACE_BIT_ZMAX)) {
+		if (info->drawXMin || info->drawZMax) {
 			DrawBatch(count, offset); Game_Vertices += count;
 		} offset += count;
 
-		if (flags & (FACE_BIT_XMIN | FACE_BIT_ZMIN)) {
+		if (info->drawXMin || info->drawZMin) {
 			DrawBatch(count, offset); Game_Vertices += count;
 		} offset += count;
 
-		if (flags & (FACE_BIT_XMAX | FACE_BIT_ZMAX)) {
+		if (info->drawXMax || info->drawZMax) {
 			DrawBatch(count, offset); Game_Vertices += count;
 		}
 		Gfx_SetFaceCulling(false);
@@ -235,41 +240,37 @@ if (drawMin && drawMax) { \
 }
 
 static void RenderTranslucentBatch(int batch) {
-	struct ChunkPartInfo* partsBase = MapRenderer_PartsTranslucent;
 	int batchOffset = chunksCount * batch;
-	struct ChunkInfo* chunk;
+	struct ChunkInfo* info;
 	struct ChunkPartInfo part;
 	cc_bool drawMin, drawMax;
 	int i, offset;
-	cc_uint8 flags;
 
-	for (i = 0; i < renderChunksCount; i++) 
-	{
-		chunk = renderChunks[i];
-		if (!(chunk->flags & CHUNK_FLAG_TRNS_PARTS)) continue;
+	for (i = 0; i < renderChunksCount; i++) {
+		info = renderChunks[i];
+		if (!info->translucentParts) continue;
 
-		part = partsBase[chunk->index + batchOffset];
+		part = info->translucentParts[batchOffset];
 		if (part.offset < 0) continue;
 		hasTranParts[batch] = true;
 
 #if CC_GFX_BACKEND != CC_GFX_BACKEND_GL11
-		Gfx_BindVb_Textured(chunk->vb);
+		Gfx_BindVb_Textured(info->vb);
 #endif
-		flags = inTranslucent ? FACE_BITS_ALL : chunk->drawFlags;
 
 		offset  = part.offset;
-		drawMin = (flags & FACE_BIT_XMIN) && part.counts[FACE_XMIN];
-		drawMax = (flags & FACE_BIT_XMAX) && part.counts[FACE_XMAX];
+		drawMin = (inTranslucent || info->drawXMin) && part.counts[FACE_XMIN];
+		drawMax = (inTranslucent || info->drawXMax) && part.counts[FACE_XMAX];
 		DrawTranslucentFaces(FACE_XMIN, FACE_XMAX);
 
 		offset  += part.counts[FACE_XMIN] + part.counts[FACE_XMAX];
-		drawMin = (flags & FACE_BIT_ZMIN) && part.counts[FACE_ZMIN];
-		drawMax = (flags & FACE_BIT_ZMAX) && part.counts[FACE_ZMAX];
+		drawMin = (inTranslucent || info->drawZMin) && part.counts[FACE_ZMIN];
+		drawMax = (inTranslucent || info->drawZMax) && part.counts[FACE_ZMAX];
 		DrawTranslucentFaces(FACE_ZMIN, FACE_ZMAX);
 
 		offset  += part.counts[FACE_ZMIN] + part.counts[FACE_ZMAX];
-		drawMin = (flags & FACE_BIT_YMIN) && part.counts[FACE_YMIN];
-		drawMax = (flags & FACE_BIT_YMAX) && part.counts[FACE_YMAX];
+		drawMin = (inTranslucent || info->drawYMin) && part.counts[FACE_YMIN];
+		drawMax = (inTranslucent || info->drawYMax) && part.counts[FACE_YMAX];
 		DrawTranslucentFaces(FACE_YMIN, FACE_YMAX);
 	}
 }
@@ -334,39 +335,39 @@ static void DeleteChunk(struct ChunkInfo* chunk) {
 	Gfx_DeleteVb(&chunk->vb);
 #endif
 
-	if (chunk->flags & CHUNK_FLAG_NORM_PARTS) {
-		ptr = &MapRenderer_PartsNormal[chunk->index];
-		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) 
-		{
+	chunk->empty  = false; 
+	chunk->allAir = false;
+	chunk->noData = true;
+	chunk->dirty  = true;
+
+#ifdef OCCLUSION
+	chunk.OcclusionFlags = 0;
+	chunk.OccludedFlags = 0;
+#endif
+
+	if (chunk->normalParts) {
+		ptr = chunk->normalParts;
+		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) {
 			if (ptr->offset < 0) continue; 
 			normPartsCount[i]--;
 #if CC_GFX_BACKEND == CC_GFX_BACKEND_GL11
 			for (j = 0; j < CHUNKPART_MAX_VBS; j++) Gfx_DeleteVb(&ptr->vbs[j]);
 #endif
 		}
+		chunk->normalParts = NULL;
 	}
 
-	if (chunk->flags & CHUNK_FLAG_TRNS_PARTS) {
-		ptr = &MapRenderer_PartsTranslucent[chunk->index];
-		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) 
-		{
+	if (chunk->translucentParts) {
+		ptr = chunk->translucentParts;
+		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) {
 			if (ptr->offset < 0) continue;
 			tranPartsCount[i]--;
 #if CC_GFX_BACKEND == CC_GFX_BACKEND_GL11
 			for (j = 0; j < CHUNKPART_MAX_VBS; j++) Gfx_DeleteVb(&ptr->vbs[j]);
 #endif
 		}
+		chunk->translucentParts = NULL;
 	}
-
-	chunk->flags &= ~CHUNK_FLAG_EMPTY;
-	chunk->flags &= ~CHUNK_FLAG_ALL_AIR;
-	chunk->flags &= ~CHUNK_FLAGS_ANY_PARTS;
-	chunk->flags |=  CHUNK_FLAG_DIRTY;
-
-#ifdef OCCLUSION
-	chunk.OcclusionFlags = 0;
-	chunk.OccludedFlags = 0;
-#endif
 }
 
 /* Builds the mesh (hence vertex buffer) for the given chunk, and updates internal state */
@@ -378,22 +379,21 @@ static void BuildChunk(struct ChunkInfo* chunk, int* chunkUpdates) {
 	(*chunkUpdates)++;
 	if (!Builder_MakeChunk(chunk)) return;
 
-	chunk->flags &= ~CHUNK_FLAG_DIRTY;
-	chunk->flags &= ~CHUNK_FLAG_EMPTY;
-	if (!(chunk->flags & CHUNK_FLAGS_ANY_PARTS)) chunk->flags |= CHUNK_FLAG_EMPTY;
+	chunk->dirty  = false;
+	chunk->noData = !chunk->normalParts && !chunk->translucentParts;
+	chunk->empty  = chunk->noData;
+	if (chunk->empty) return;
 	
-	if (chunk->flags & CHUNK_FLAG_NORM_PARTS) {
-		ptr = &MapRenderer_PartsNormal[chunk->index];
-		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) 
-		{
+	if (chunk->normalParts) {
+		ptr = chunk->normalParts;
+		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) {
 			if (ptr->offset >= 0) normPartsCount[i]++;
 		}
 	}
 
-	if (chunk->flags & CHUNK_FLAG_TRNS_PARTS) {
-		ptr = &MapRenderer_PartsTranslucent[chunk->index];
-		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) 
-		{
+	if (chunk->translucentParts) {
+		ptr = chunk->translucentParts;
+		for (i = 0; i < MapRenderer_1DUsedCount; i++, ptr += chunksCount) {
 			if (ptr->offset >= 0) tranPartsCount[i]++;
 		}
 	}
@@ -413,10 +413,12 @@ static void FreeChunks(void) {
 	Mem_Free(mapChunks);
 	Mem_Free(sortedChunks);
 	Mem_Free(renderChunks);
+	Mem_Free(distances);
 
 	mapChunks    = NULL;
 	sortedChunks = NULL;
 	renderChunks = NULL;
+	distances    = NULL;
 }
 
 static void AllocateParts(void) {
@@ -432,6 +434,7 @@ static void AllocateChunks(void) {
 	mapChunks    = (struct ChunkInfo*) Mem_Alloc(chunksCount, sizeof(struct ChunkInfo),  "chunk info");
 	sortedChunks = (struct ChunkInfo**)Mem_Alloc(chunksCount, sizeof(struct ChunkInfo*), "sorted chunk info");
 	renderChunks = (struct ChunkInfo**)Mem_Alloc(chunksCount, sizeof(struct ChunkInfo*), "render chunk info");
+	distances    = (cc_uint32*)Mem_Alloc(chunksCount, 4, "chunk distances");
 }
 
 static void ResetPartFlags(void) {
@@ -460,6 +463,7 @@ static void InitChunks(void) {
 				ChunkInfo_Init(&mapChunks[index], x, y, z);
 				sortedChunks[index] = &mapChunks[index];
 				renderChunks[index] = &mapChunks[index];
+				distances[index]    = 0;
 				index++;
 			}
 		}
@@ -562,38 +566,28 @@ static int UpdateChunksAndVisibility(int* chunkUpdates) {
 	for (i = 0; i < chunksCount; i++) 
 	{
 		chunk = sortedChunks[i];
-		if (chunk->flags & CHUNK_FLAG_EMPTY) continue;
-		distSqr = chunk->distSqr;
+		if (chunk->empty) continue;
+		distSqr = distances[i];
 		
 		/* Auto unload chunks far away chunks */
-		if ((chunk->flags & CHUNK_FLAGS_ANY_PARTS) && distSqr >= buildDistSqr + 32 * 16) {
+		if (!chunk->noData && distSqr >= buildDistSqr + 32 * 16) {
 			DeleteChunk(chunk); continue;
 		}
 
-		/* Build chunks within (visible range + small buffer) that have changed */
-		/* Building chunks ahead of time slightly past visible range reduces chunk pop-in when moving */
-		if ((chunk->flags & CHUNK_FLAG_DIRTY) && distSqr <= buildDistSqr && *chunkUpdates < chunksTarget) {
+		if (chunk->dirty && distSqr <= buildDistSqr && *chunkUpdates < chunksTarget) {
 			DeleteChunk(chunk);
 			BuildChunk(chunk, chunkUpdates);
-
-			if (!(chunk->flags & CHUNK_FLAGS_ANY_PARTS)) continue;
 		}
 
-		/* Skip over chunks definitely can't see */
 		if (distSqr > renderDistSqr) {
-			chunk->flags &= ~CHUNK_FLAG_VISIBLE; continue;
+			chunk->visible  = false;
+		} else {
+			res = Frustum_TestSphere(chunk->centreX, chunk->centreY, chunk->centreZ, 14); /* 14 ~ sqrt(3 * 8^2) */
+			chunk->visible  = res != FRUSTUM_OUTSIDE;
+			chunk->skipClip = Gfx_CanSphereSkipClipping(chunk->centreX, chunk->centreY, chunk->centreZ, 14);
 		}
 
-		res = Frustum_TestSphere(chunk->centreX, chunk->centreY, chunk->centreZ, 14); /* 14 ~ sqrt(3 * 8^2) */
-		chunk->flags &= ~CHUNK_FLAG_VISIBLE;
-		if (res != FRUSTUM_OUTSIDE) chunk->flags |= CHUNK_FLAG_VISIBLE;
-
-		chunk->flags &= ~CHUNK_FLAG_SKIP_CLIP;
-		if (Gfx_CanSphereSkipClipping(chunk->centreX, chunk->centreY, chunk->centreZ, 14)) chunk->flags |= CHUNK_FLAG_SKIP_CLIP;
-
-		if ((chunk->flags & CHUNK_FLAG_VISIBLE) && (chunk->flags & CHUNK_FLAGS_ANY_PARTS)) { 
-			renderChunks[j] = chunk; j++;
-		}
+		if (chunk->visible && !chunk->empty) { renderChunks[j] = chunk; j++; }
 	}
 	return j;
 }
@@ -608,35 +602,29 @@ static int UpdateChunksStill(int* chunkUpdates) {
 	for (i = 0; i < chunksCount; i++) 
 	{
 		chunk = sortedChunks[i];
-		if (chunk->flags & CHUNK_FLAG_EMPTY) continue;
-		distSqr = chunk->distSqr;
+		if (chunk->empty) continue;
+		distSqr = distances[i];
 
 		/* Auto unload chunks far away chunks */
-		if ((chunk->flags & CHUNK_FLAGS_ANY_PARTS) && distSqr >= buildDistSqr + 32 * 16) {
+		if (!chunk->noData && distSqr >= buildDistSqr + 32 * 16) {
 			DeleteChunk(chunk); continue;
 		}
 
-		/* Build chunks within (visible range + small buffer) that have changed */
-		/* Building chunks ahead of time slightly past visible range reduces chunk pop-in when moving */
-		if ((chunk->flags & CHUNK_FLAG_DIRTY) && distSqr <= buildDistSqr && *chunkUpdates < chunksTarget) {
+		if (chunk->dirty && distSqr <= buildDistSqr && *chunkUpdates < chunksTarget) {
 			DeleteChunk(chunk);
 			BuildChunk(chunk, chunkUpdates);
-			if (!(chunk->flags & CHUNK_FLAGS_ANY_PARTS)) continue;
 
-			/* only need to update the visibility of chunks in visible range */
+			/* only need to update the visibility of chunks in range. */
 			if (distSqr > renderDistSqr) {
-				chunk->flags &= ~CHUNK_FLAG_VISIBLE; continue;
+				chunk->visible  = false;
+			} else {
+				res = Frustum_TestSphere(chunk->centreX, chunk->centreY, chunk->centreZ, 14); /* 14 ~ sqrt(3 * 8^2) */
+				chunk->visible  = res != FRUSTUM_OUTSIDE;
+				chunk->skipClip = Gfx_CanSphereSkipClipping(chunk->centreX, chunk->centreY, chunk->centreZ, 14);
 			}
 
-			res = Frustum_TestSphere(chunk->centreX, chunk->centreY, chunk->centreZ, 14); /* 14 ~ sqrt(3 * 8^2) */
-			chunk->flags &= ~CHUNK_FLAG_VISIBLE;
-			if (res != FRUSTUM_OUTSIDE) chunk->flags |= CHUNK_FLAG_VISIBLE;
-
-			chunk->flags &= ~CHUNK_FLAG_SKIP_CLIP;
-			if (Gfx_CanSphereSkipClipping(chunk->centreX, chunk->centreY, chunk->centreZ, 14)) chunk->flags |= CHUNK_FLAG_SKIP_CLIP;
-		}
-
-		if ((chunk->flags & CHUNK_FLAG_VISIBLE) && (chunk->flags & CHUNK_FLAGS_ANY_PARTS)) { 
+			if (chunk->visible && !chunk->empty) { renderChunks[j] = chunk; j++; }
+		} else if (chunk->visible) {
 			renderChunks[j] = chunk; j++;
 		}
 	}
@@ -668,17 +656,18 @@ static void UpdateChunks(float delta) {
 }
 
 static void SortMapChunks(int left, int right) {
-	struct ChunkInfo** keys = sortedChunks; struct ChunkInfo* key;
+	struct ChunkInfo** values = sortedChunks; struct ChunkInfo* value;
+	cc_uint32* keys = distances; cc_uint32 key;
 
 	while (left < right) {
 		int i = left, j = right;
-		cc_uint32 pivot = keys[(i + j) >> 1]->distSqr;
+		cc_uint32 pivot = keys[(i + j) >> 1];
 
 		/* partition the list */
 		while (i <= j) {
-			while (pivot > keys[i]->distSqr) i++;
-			while (pivot < keys[j]->distSqr) j--;
-			QuickSort_Swap_Maybe();
+			while (pivot > keys[i]) i++;
+			while (pivot < keys[j]) j--;
+			QuickSort_Swap_KV_Maybe();
 		}
 		/* recurse into the smaller subset */
 		QuickSort_Recurse(SortMapChunks)
@@ -686,7 +675,7 @@ static void SortMapChunks(int left, int right) {
 }
 
 static void UpdateSortOrder(void) {
-	struct ChunkInfo* chunk;
+	struct ChunkInfo* info;
 	IVec3 pos;
 	int i, dx, dy, dz;
 
@@ -701,12 +690,11 @@ static void UpdateSortOrder(void) {
 	chunkPos = pos;
 	if (!chunksCount) return;
 
-	for (i = 0; i < chunksCount; i++) 
-	{
-		chunk = sortedChunks[i];
+	for (i = 0; i < chunksCount; i++) {
+		info = sortedChunks[i];
 		/* Calculate distance to chunk centre */
-		dx = chunk->centreX - pos.x; dy = chunk->centreY - pos.y; dz = chunk->centreZ - pos.z;
-		chunk->distSqr = dx * dx + dy * dy + dz * dz;
+		dx = info->centreX - pos.x; dy = info->centreY - pos.y; dz = info->centreZ - pos.z;
+		distances[i] = dx * dx + dy * dy + dz * dz;
 
 		/* Consider these 3 chunks: */
 		/* |       X-1      |        X        |       X+1      | */
@@ -715,13 +703,10 @@ static void UpdateSortOrder(void) {
 		/*    X-1: DrawXMin = false, DrawXMax = true  */
 		/*    X  : DrawXMin = true,  DrawXMax = true  */
 		/*    X+1: DrawXMin = true,  DrawXMax = false */
-		chunk->drawFlags = 
-			(dx >= 0 ? FACE_BIT_XMIN : 0) |
-			(dx <= 0 ? FACE_BIT_XMAX : 0) |
-			(dz >= 0 ? FACE_BIT_ZMIN : 0) |
-			(dz <= 0 ? FACE_BIT_ZMAX : 0) |
-			(dy >= 0 ? FACE_BIT_YMIN : 0) |
-			(dy <= 0 ? FACE_BIT_YMAX : 0);
+
+		info->drawXMin = dx >= 0; info->drawXMax = dx <= 0;
+		info->drawZMin = dz >= 0; info->drawZMax = dz <= 0;
+		info->drawYMin = dy >= 0; info->drawYMax = dy <= 0;
 	}
 
 	SortMapChunks(0, chunksCount - 1);
@@ -752,8 +737,8 @@ void MapRenderer_OnBlockChanged(int x, int y, int z, BlockID block) {
 	struct ChunkInfo* chunk;
 
 	chunk = &mapChunks[World_ChunkPack(cx, cy, cz)];
-	if (Blocks.Draw[block] != DRAW_GAS) chunk->flags &= ~CHUNK_FLAG_ALL_AIR;
-
+	chunk->allAir &= Blocks.Draw[block] == DRAW_GAS;
+	/* TODO: Don't lookup twice, refresh directly using chunk pointer */
 	ChunkInfo_Refresh(chunk);
 }
 

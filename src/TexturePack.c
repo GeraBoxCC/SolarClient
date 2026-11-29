@@ -215,19 +215,19 @@ cc_bool Atlas_TryChange(struct Bitmap* atlas) {
 	tileSize = atlas->width / ATLAS2D_TILES_PER_ROW;
 
 	if (tileSize <= 0) {
-		Chat_AddRaw("&cUnable to use terrain.png from the texture pack.");
-		Chat_AddRaw("&c It must be 16 or more pixels wide.");
+		Chat_AddRaw("&cNo se puede utilizar terrain.png del paquete de texturas.");
+		Chat_AddRaw("&c Debe tener 16 o más pixeles de ancho.");
 		return false;
 	}
 	if (atlas->height < tileSize) {
-		Chat_AddRaw("&cUnable to use terrain.png from the texture pack.");
-		Chat_AddRaw("&c It must have at least one row in it.");
+		Chat_AddRaw("&cNo se puede utilizar terrain.png del paquete de texturas.");
+		Chat_AddRaw("&c Debe tener al menos una fila");
 		return false;
 	}
 
 	if (!Gfx_CheckTextureSize(tileSize, tileSize, 0)) {
-		Chat_AddRaw("&cUnable to use terrain.png from the texture pack.");
-		Chat_Add4("&c Tile size is (%i,%i), your GPU supports (%i,%i) at most.", 
+		Chat_AddRaw("&cNo se puede utilizar terrain.png del paquete de texturas.");
+		Chat_Add4("&c La imagen es de (%i,%i) y tu GPU soporta solo (%i,%i).", 
 			&tileSize, &tileSize, &Gfx.MaxTexWidth, &Gfx.MaxTexHeight);
 		return false;
 	}
@@ -235,14 +235,14 @@ cc_bool Atlas_TryChange(struct Bitmap* atlas) {
 #ifndef CC_BUILD_TINYMEM
 	if (atlas->height < atlas->width) {
 		/* Probably wouldn't want to use these, but you still can technically */
-		Chat_AddRaw("&cHeight of terrain.png is less than its width.");
-		Chat_AddRaw("&c Some tiles will therefore appear completely white.");
+		Chat_AddRaw("&cLa altura de terrain.pnges menor que su ancho.");
+		Chat_AddRaw("&c Por tanto, algunas baldosas aparecerán completamente blancas.");
 	}
 #endif
 	if (atlas->width > Gfx.MaxTexWidth) {
 		/* Super HD textures probably won't work great on this GPU */
 		Chat_AddRaw("&cYou may experience significantly reduced performance.");
-		Chat_Add4("&c terrain.png size is (%i,%i), your GPU supports (%i,%i) at most.", 
+		Chat_Add4("&c La imagen terreno.png mide (%i,%i), tu GPU soporta solo (%i,%i).", 
 			&atlas->width, &atlas->height, &Gfx.MaxTexWidth, &Gfx.MaxTexHeight);
 	}
 
@@ -333,8 +333,8 @@ static cc_bool UseDedicatedCache(cc_string* path, const cc_string* key) {
 	/* Check if something is deleting the cache directory behind our back */
 	/*  (Several users have reported this happening on some Android devices) */
 	if (createdCache && res == 0) {
-		Chat_AddRaw("&cSomething has deleted system managed cache folder");
-		Chat_AddRaw("  &cFalling back to caching to game folder instead..");
+		Chat_AddRaw("&cAlgo ha eliminado la carpeta de cache administrada por el sistema.");
+		Chat_AddRaw("  &cEn su lugar, volver al almacenamiento en cache de la carpeta del juego..");
 		cacheInvalid = true;
 	}
 	if (res == 0) createdCache = true;
@@ -395,7 +395,7 @@ static cc_bool OpenCachedData(const cc_string* url, struct Stream* stream) {
 	}
 
 	if (res == ReturnCode_FileNotFound) return false;
-	if (res) { Logger_SysWarn2(res, "opening cache for", url); return false; }
+	if (res) { Logger_SysWarn2(res, "abriendo cache para", url); return false; }
 	return true;
 }
 
@@ -452,7 +452,7 @@ static void UpdateCache(struct HttpRequest* req) {
 	MakeCachePath(&path, &altPath, &url);
 
 	res = Stream_WriteAllTo(&path, req->data, req->size);
-	if (res) { Logger_SysWarn2(res, "caching", &url); }
+	if (res) { Logger_SysWarn2(res, "cacheando", &url); }
 }
 #else
 static void TextureCache_Init(void) {
@@ -573,9 +573,9 @@ static cc_result ExtractFrom(struct Stream* stream, const cc_string* path) {
 							entries, Array_Elems(entries));
 #endif
 
-		if (res) Logger_SysWarn2(res, "extracting", path);
+		if (res) Logger_SysWarn2(res, "Extrayendo", path);
 	} else if (res) {
-		Logger_SysWarn2(res, "decoding", path);
+		Logger_SysWarn2(res, "Decodificando", path);
 	}
 	ret:
 #if CC_BUILD_MAXSTACK <= (32 * 1024)
@@ -607,7 +607,7 @@ static cc_result ExtractFromFile(const cc_string* path) {
 
 	Platform_EncodePath(&raw_path, path);
 	res = Stream_OpenPath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "opening", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "abriendo", &raw_path); return res; }
 
 	res = ExtractFrom(&stream, path);
 	/* No point logging error for closing readonly file */
@@ -681,17 +681,17 @@ void TexturePack_CheckPending(void) {
 	if (item.success) {
 		ApplyDownloaded(&item);
 	} else if (item.result) {
-		Http_LogError("trying to download texture pack", &item);
+		Http_LogError("Intentando descargar paquete de texturas", &item);
 	} else if (item.statusCode == 200 || item.statusCode == 304) {
 		/* Empty responses is okay for these status codes, so don't log an error */
 	} else if (item.statusCode == 404) {
-		Chat_AddRaw("&c404 Not Found error when trying to download texture pack");
-		Chat_AddRaw("  &cThe texture pack URL may be incorrect or no longer exist");
+		Chat_AddRaw("&cNo se ha encontrado un paquete de texturas.");
+		Chat_AddRaw("  &cLa URL no es correcta o ya no existe.");
 	} else if (item.statusCode == 401 || item.statusCode == 403) {
-		Chat_Add1("&c%i Not Authorised error when trying to download texture pack", &item.statusCode);
-		Chat_AddRaw("  &cThe texture pack URL may not be publicly shared");
+		Chat_Add1("&c%i No se puede acceder a este recurso.", &item.statusCode);
+		Chat_AddRaw("  &cLa URL no se encuentra disponible publicamente.");
 	} else {
-		Chat_Add1("&c%i error when trying to download texture pack", &item.statusCode);
+		Chat_Add1("&c%i error al intentar descargar paquete de texturas.", &item.statusCode);
 	}
 	HttpRequest_Free(&item);
 }

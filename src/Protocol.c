@@ -364,11 +364,11 @@ static struct MapState map2;
 #endif
 
 static void DisconnectInvalidMap(cc_result res) {
-	static const cc_string title  = String_FromConst("Disconnected");
+	static const cc_string title  = String_FromConst("Desconectado");
 	cc_string tmp; char tmpBuffer[STRING_SIZE];
 	String_InitArray(tmp, tmpBuffer);
 
-	String_Format1(&tmp, "Server sent corrupted map data (error %e)", &res);
+	String_Format1(&tmp, "El server ha enviado dados del mapa corruptos (error %e)", &res);
 	Game_Disconnect(&title, &tmp); return;
 }
 
@@ -660,7 +660,7 @@ static void Classic_SetBlock(cc_uint8* data) {
 }
 
 static void Classic_AddEntity(cc_uint8* data) {
-	static const cc_string group = String_FromConst("Players");
+	static const cc_string group = String_FromConst("Jugadores");
 	cc_string name; char nameBuffer[STRING_SIZE];
 	cc_string skin; char skinBuffer[STRING_SIZE];
 	EntityID id;
@@ -747,7 +747,7 @@ static void Classic_Message(cc_uint8* data) {
 }
 
 static void Classic_Kick(cc_uint8* data) {
-	static const cc_string title = String_FromConst("&eLost connection to the server");
+	static const cc_string title = String_FromConst("&eSe ha perdido la conexion con el servidor");
 	cc_string reason = UNSAFE_GetString(data);
 	Game_Disconnect(&title, &reason);
 }

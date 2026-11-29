@@ -236,25 +236,25 @@ static void ChooseModeScreen_Activated(struct LScreen* s_) {
 	LLine_Add(s,   &s->seps[0], 490, mode_seps0);
 	LLine_Add(s,   &s->seps[1], 490, mode_seps1);
 
-	LButton_Add(s, &s->btnEnhanced, 145, 35, "Enhanced",                        
+	LButton_Add(s, &s->btnEnhanced, 145, 35, "Avanzado",                        
 				UseModeEnhanced,   mode_btnEnhanced);
-	LLabel_Add(s,  &s->lblEnhanced[0], "&eEnables custom blocks, changing env", mode_lblEnhanced0);
-	LLabel_Add(s,  &s->lblEnhanced[1], "&esettings, longer messages, and more", mode_lblEnhanced1);
+	LLabel_Add(s,  &s->lblEnhanced[0], "&eHabilita bloques custom, cambiar la vista", mode_lblEnhanced0);
+	LLabel_Add(s,  &s->lblEnhanced[1], "&econfigurar, mensajes largos, y mas.", mode_lblEnhanced1);
 
 	LButton_Add(s, &s->btnClassicHax, 145, 35, "Classic +hax",                     
 				UseModeClassicHax, mode_btnClassicHax);
-	LLabel_Add(s,  &s->lblClassicHax[0], "&eSame as Classic mode, except that",    mode_lblClassicHax0);
-	LLabel_Add(s,  &s->lblClassicHax[1], "&ehacks (noclip/fly/speed) are enabled", mode_lblClassicHax1);
+	LLabel_Add(s,  &s->lblClassicHax[0], "&eEl modo clasico pero menos los",    mode_lblClassicHax0);
+	LLabel_Add(s,  &s->lblClassicHax[1], "&ehacks (noclip/volar/velocidad) estan habilitados.", mode_lblClassicHax1);
 
 	LButton_Add(s, &s->btnClassic, 145, 35, "Classic",                        
 				UseModeClassic,    mode_btnClassic);
-	LLabel_Add(s,  &s->lblClassic[0], "&eOnly uses blocks and features from", mode_lblClassic0);
-	LLabel_Add(s,  &s->lblClassic[1], "&ethe original minecraft classic",     mode_lblClassic1);
+	LLabel_Add(s,  &s->lblClassic[0], "&eSolo puedes usar los bloques", mode_lblClassic0);
+	LLabel_Add(s,  &s->lblClassic[1], "&edel Minecraft Classic original.",     mode_lblClassic1);
 
 	if (s->firstTime) {
-		LLabel_Add(s,  &s->lblHelp, "&eClick &fEnhanced &eif you're not sure which mode to choose.", mode_lblHelp);
+		LLabel_Add(s,  &s->lblHelp, "&eHaz clic en &fEnhanced &esi no sabes que modo elegir.", mode_lblHelp);
 	} else {
-		LButton_Add(s, &s->btnBack, 80, 35, "Back", 
+		LButton_Add(s, &s->btnBack, 80, 35, "Volver", 
 					SwitchToSettings, mode_btnBack);
 	}
 }
@@ -268,7 +268,7 @@ void ChooseModeScreen_SetActive(cc_bool firstTime) {
 	s->firstTime  = firstTime;
 
 	s->Activated      = ChooseModeScreen_Activated;
-	s->title          = "Choose mode";
+	s->title          = "Seleccionar modo";
 	s->onEnterWidget  = (struct LWidget*)&s->btnEnhanced;
 	s->onEscapeWidget = firstTime ? NULL : (struct LWidget*)&s->btnBack;
 
@@ -407,19 +407,19 @@ static void ColoursScreen_AddWidgets(struct ColoursScreen* s) {
 		LInput_Add(s, &s->iptColours[i], 55, NULL, clr_iptColours[i]);
 	}
 
-	LLabel_Add(s,  &s->lblNames[0], "Background",       clr_lblNames0);
-	LLabel_Add(s,  &s->lblNames[1], "Button border",    clr_lblNames1);
-	LLabel_Add(s,  &s->lblNames[2], "Button highlight", clr_lblNames2);
-	LLabel_Add(s,  &s->lblNames[3], "Button",           clr_lblNames3);
-	LLabel_Add(s,  &s->lblNames[4], "Active button",    clr_lblNames4);
+	LLabel_Add(s,  &s->lblNames[0], "Fondo",       clr_lblNames0);
+	LLabel_Add(s,  &s->lblNames[1], "Borde de boton",    clr_lblNames1);
+	LLabel_Add(s,  &s->lblNames[2], "Luz de boton", clr_lblNames2);
+	LLabel_Add(s,  &s->lblNames[3], "Boton",           clr_lblNames3);
+	LLabel_Add(s,  &s->lblNames[4], "Boton activo",    clr_lblNames4);
 
-	LLabel_Add(s,  &s->lblRGB[0], "Red",        clr_lblRGB0);
-	LLabel_Add(s,  &s->lblRGB[1], "Green",      clr_lblRGB1);
-	LLabel_Add(s,  &s->lblRGB[2], "Blue",       clr_lblRGB2);
-	LButton_Add(s, &s->btnBack, 80, 35, "Back",
+	LLabel_Add(s,  &s->lblRGB[0], "Rojo",        clr_lblRGB0);
+	LLabel_Add(s,  &s->lblRGB[1], "Verde",      clr_lblRGB1);
+	LLabel_Add(s,  &s->lblRGB[2], "Azul",       clr_lblRGB2);
+	LButton_Add(s, &s->btnBack, 80, 35, "Volver",
 				SwitchToThemes, clr_btnBack);
 
-	LCheckbox_Add(s, &s->cbClassic, "Classic style", 
+	LCheckbox_Add(s, &s->cbClassic, "Estilo clasico", 
 					ColoursScreen_ToggleBG, clr_cbClassic);
 }
 
@@ -441,7 +441,7 @@ void ColoursScreen_SetActive(void) {
 	s->Activated  = ColoursScreen_Activated;
 	s->KeyDown    = ColoursScreen_KeyDown;
 
-	s->title          = "Custom theme";
+	s->title          = "Tema personalizado";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 	Launcher_SetScreen((struct LScreen*)s);
 }
@@ -497,19 +497,19 @@ static void DirectConnectScreen_StartClient(void* w) {
 
 	index = String_LastIndexOf(&addr, ':');
 	if (index == 0 || index == addr.length - 1) {
-		LLabel_SetConst(status, "&cInvalid address"); return;
+		LLabel_SetConst(status, "&cDireccion invalida"); return;
 	}
 
 	if (!user.length) {
-		LLabel_SetConst(status, "&cUsername required"); return;
+		LLabel_SetConst(status, "&cSe requiere el usuario"); return;
 	}
 
 	DirectUrl_ExtractAddress(&addr, &ip, &port);
 	if (!IsValidPort(&port)) {
-		LLabel_SetConst(status, "&cInvalid port"); return;
+		LLabel_SetConst(status, "&cPuerto invalido"); return;
 	}
 	if (Socket_ParseAddress(&ip, 25565, addrs, &numAddrs)) {
-		LLabel_SetConst(status, "&cInvalid ip"); return;
+		LLabel_SetConst(status, "&cIP invalida"); return;
 	}
 	if (!mppass.length) mppass = defMppass;
 
@@ -527,13 +527,13 @@ static void DirectConnectScreen_StartClient(void* w) {
 static void DirectConnectScreen_Activated(struct LScreen* s_) {
 	struct DirectConnectScreen* s = (struct DirectConnectScreen*)s_;
 
-	LInput_Add(s,  &s->iptUsername, 330, "Username..",               dc_iptUsername);
-	LInput_Add(s,  &s->iptAddress,  330, "IP address:Port number..", dc_iptAddress);
+	LInput_Add(s,  &s->iptUsername, 330, "Usuario..",               dc_iptUsername);
+	LInput_Add(s,  &s->iptAddress,  330, "IP:Puerto..", dc_iptAddress);
 	LInput_Add(s,  &s->iptMppass,   330, "Mppass..",                 dc_iptMppass);
 
-	LButton_Add(s, &s->btnConnect, 110, 35, "Connect", 
+	LButton_Add(s, &s->btnConnect, 110, 35, "Conectar", 
 				DirectConnectScreen_StartClient, dc_btnConnect);
-	LButton_Add(s, &s->btnBack,     80, 35, "Back",    
+	LButton_Add(s, &s->btnBack,     80, 35, "Volver",    
 				SwitchToMain, dc_btnBack);
 	LLabel_Add(s,  &s->lblStatus,  "", dc_lblStatus);
 
@@ -575,7 +575,7 @@ void DirectConnectScreen_SetActive(void) {
 
 	s->Activated      = DirectConnectScreen_Activated;
 	s->LoadState      = DirectConnectScreen_Load;
-	s->title          = "Direct connect";
+	s->title          = "Conectar directo";
 	s->onEnterWidget  = (struct LWidget*)&s->btnConnect;
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
@@ -617,15 +617,15 @@ static void MFAScreen_Activated(struct LScreen* s_) {
 	s->iptCode.inputType = KEYBOARD_TYPE_INTEGER;
 	
 	LLabel_Add(s,  &s->lblTitle,  "",                  mfa_lblTitle);
-	LInput_Add(s,  &s->iptCode,   280, "Login code..", mfa_iptCode);
-	LButton_Add(s, &s->btnSignIn, 100, 35, "Sign in",  
+	LInput_Add(s,  &s->iptCode,   280, "Codigo de sesion..", mfa_iptCode);
+	LButton_Add(s, &s->btnSignIn, 100, 35, "Iniciar sesion",  
 				MFAScreen_SignIn, mfa_btnSignIn);
-	LButton_Add(s, &s->btnCancel, 100, 35, "Cancel",   
+	LButton_Add(s, &s->btnCancel, 100, 35, "Cancelar",
 				MFAScreen_Cancel, mfa_btnCancel);
 
 	LLabel_SetConst(&s->lblTitle, s->iptCode.text.length ?
-		"&cWrong code entered  (Check emails)" :
-		"&cLogin code required (Check emails)");
+		"&cCodigo de sesion incorrecto\n(Revisa tu email)":
+		"&cSe requiere codigo de sesion\n(Revisa tu email)");
 }
 
 void MFAScreen_SetActive(void) {
@@ -636,7 +636,7 @@ void MFAScreen_SetActive(void) {
 	s->maxWidgets = Array_Elems(mfa_widgets);
 
 	s->Activated     = MFAScreen_Activated;
-	s->title         = "Enter login code";
+	s->title         = "Ingresar codigo de sesion";
 	s->onEnterWidget = (struct LWidget*)&s->btnSignIn;
 
 	Launcher_SetScreen((struct LScreen*)s);
@@ -750,10 +750,10 @@ static void MainScreen_DoLogin(void) {
 	cc_string* pass = &s->iptPassword.text;
 
 	if (!user->length) {
-		LLabel_SetConst(&s->lblStatus, "&cUsername required"); return;
+		LLabel_SetConst(&s->lblStatus, "&cUsuario requerido"); return;
 	}
 	if (!pass->length) {
-		LLabel_SetConst(&s->lblStatus, "&cPassword required"); return;
+		LLabel_SetConst(&s->lblStatus, "&cContra requerida"); return;
 	}
 
 	if (GetTokenTask.Base.working) return;
@@ -761,7 +761,7 @@ static void MainScreen_DoLogin(void) {
 	Options_SetSecure(LOPT_PASSWORD, pass);
 
 	GetTokenTask_Run();
-	LLabel_SetConst(&s->lblStatus, "&eSigning in..");
+	LLabel_SetConst(&s->lblStatus, "&eIniciando sesion..");
 	s->signingIn = true;
 }
 static void MainScreen_Login(void* w) { MainScreen_DoLogin(); }
@@ -769,7 +769,7 @@ static void MainScreen_Login(void* w) { MainScreen_DoLogin(); }
 static void MainScreen_Register(void* w) {
 	static const cc_string regUrl = String_FromConst(REGISTERNEW_URL);
 	cc_result res = Process_StartOpen(&regUrl);
-	if (res) Logger_SimpleWarn(res, "opening register webpage in browser");
+	if (res) Logger_SimpleWarn(res, "abriendo pagina de registro en el navegador");
 }
 
 static void MainScreen_Resume(void* w) {
@@ -798,11 +798,11 @@ static void MainScreen_ResumeHover(void* w) {
 	String_InitArray(str, strBuffer);
 
 	if (info.server.length && String_Equals(&info.user,	&s->iptUsername.text)) {
-		String_Format1(&str, "&eResume to %s", &info.server);
+		String_Format1(&str, "&eResumir a %s", &info.server);
 	} else if (info.server.length) {
-		String_Format2(&str, "&eResume as %s to %s", &info.user, &info.server);
+		String_Format2(&str, "&eResumir como %s a %s", &info.user, &info.server);
 	} else {
-		String_Format3(&str, "&eResume as %s to %s:%s", &info.user, &info.ip, &info.port);
+		String_Format3(&str, "&eResumir como %s a %s:%s", &info.user, &info.ip, &info.port);
 	}
 	LLabel_SetText(&s->lblStatus, &str);
 }
@@ -838,10 +838,10 @@ static void MainScreen_ApplyUpdateLabel(struct MainScreen* s) {
 #ifdef CC_BUILD_FLATPAK
 		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aUpdate available" : "&eUp to date");
 #else
-		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aNew release" : "&eUp to date");
+		LLabel_SetConst(&s->lblUpdate, latest > current ? "&eActualizacion!" : "&eAl dia");
 #endif
 	} else {
-		LLabel_SetConst(&s->lblUpdate, "&cCheck failed");
+		LLabel_SetConst(&s->lblUpdate, "&cError!");
 	}
 }
 
@@ -856,20 +856,20 @@ static void MainScreen_Activated(struct LScreen* s_) {
 	s->lblUpdate.small       = true;
 
 #ifdef CC_BUILD_NETWORKING
-	LInput_Add(s,  &s->iptUsername, 280, "Username..",  main_iptUsername);
-	LInput_Add(s,  &s->iptPassword, 280, "Password..",  main_iptPassword);
-	LButton_Add(s, &s->btnLogin,    100, 35, "Sign in", 
+	LInput_Add(s,  &s->iptUsername, 280, "Usuario..",  main_iptUsername);
+	LInput_Add(s,  &s->iptPassword, 280, "Contra..",  main_iptPassword);
+	LButton_Add(s, &s->btnLogin,    100, 35, "Iniciar sesion", 
 				MainScreen_Login,  main_btnLogin);
-	LButton_Add(s, &s->btnResume,   100, 35, "Resume",  
+	LButton_Add(s, &s->btnResume,   100, 35, "Resumir",  
 				MainScreen_Resume, main_btnResume);
 #endif
 
 	LLabel_Add(s,  &s->lblStatus,  "",  main_lblStatus);
 #ifdef CC_BUILD_NETWORKING
-	LButton_Add(s, &s->btnDirect,  200, 35, "Direct connect", 
+	LButton_Add(s, &s->btnDirect,  200, 35, "Conectar directo", 
 				SwitchToDirectConnect,   main_btnDirect);
 #endif
-	LButton_Add(s, &s->btnSPlayer, 200, 35, "Singleplayer",
+	LButton_Add(s, &s->btnSPlayer, 200, 35, "Jugar solo",
 				MainScreen_Singleplayer, main_btnSPlayer);
 #ifdef CC_BUILD_SPLITSCREEN
 	LButton_Add(s, &s->btnSplit,   200, 35, "Splitscreen (WIP)", 
@@ -877,22 +877,22 @@ static void MainScreen_Activated(struct LScreen* s_) {
 #endif
 
 	if (Process_OpenSupported) {
-		LButton_Add(s, &s->btnRegister, 100, 35, "Register", 
+		LButton_Add(s, &s->btnRegister, 100, 35, "Registrarse", 
 					MainScreen_Register, main_btnRegister);
 	}
 
-	LButton_Add(s, &s->btnOptions, 100, 35, "Options", 
+	LButton_Add(s, &s->btnOptions, 100, 35, "Opciones", 
 				SwitchToSettings, main_btnOptions);
 
 	if (Platform_Flags & PLAT_FLAG_APP_EXIT) {
-		LLabel_Add(s,  &s->lblUpdate,  "&eChecking..", main_lblUpdate_N);
-		LButton_Add(s, &s->btnUpdates,  100, 35, "Exit", 
+		LLabel_Add(s,  &s->lblUpdate,  "&eRevisando..", main_lblUpdate_N);
+		LButton_Add(s, &s->btnUpdates,  100, 35, "Salir", 
 					MainScreen_ExitApp, main_btnUpdates);
 	} else {
-		LLabel_Add(s,  &s->lblUpdate,  "&eChecking..",      
+		LLabel_Add(s,  &s->lblUpdate,  "&eRevisando....",      
 					Updater_Supported ? main_lblUpdate_N : main_lblUpdate_H);
 		if (Updater_Supported) {
-			LButton_Add(s, &s->btnUpdates,  100, 35, "Updates", 
+			LButton_Add(s, &s->btnUpdates,  100, 35, "Actualizaciones", 
 						SwitchToUpdates, main_btnUpdates);
 		}
 	}
@@ -939,11 +939,11 @@ static void MainScreen_LoginPhase2(struct MainScreen* s, const cc_string* user) 
 	String_Copy(&Launcher_Username, user);
 
 	FetchServersTask_Run();
-	LLabel_SetConst(&s->lblStatus, "&eRetrieving servers list..");
+	LLabel_SetConst(&s->lblStatus, "&eMostrando lista de servidores..");
 }
 
 static void MainScreen_SignInError(struct HttpRequest* req) {
-	MainScreen_Error(req, "signing in");
+	MainScreen_Error(req, "Iniciando sesion");
 }
 
 static void MainScreen_TickGetToken(struct MainScreen* s) {
@@ -977,7 +977,7 @@ static void MainScreen_TickSignIn(struct MainScreen* s) {
 }
 
 static void MainScreen_ServersError(struct HttpRequest* req) {
-	MainScreen_Error(req, "retrieving servers list");
+	MainScreen_Error(req, "Reintentanto lista de servidores");
 }
 
 static void MainScreen_FetchServerError(struct HttpRequest* req) {
@@ -1022,7 +1022,7 @@ void MainScreen_SetActive(void) {
 	s->Activated     = MainScreen_Activated;
 	s->LoadState     = MainScreen_Load;
 	s->Tick          = MainScreen_Tick;
-	s->title         = "ClassiCube";
+	s->title         = "CubeGX";
 
 #ifdef CC_BUILD_NETWORKING
 	s->onEnterWidget = (struct LWidget*)&s->btnLogin;
@@ -1066,15 +1066,15 @@ static void CheckResourcesScreen_Next(void* w) {
 }
 
 static void CheckResourcesScreen_AddWidgets(struct CheckResourcesScreen* s) {
-	const char* line1_msg = Resources_MissingRequired ? "Some required resources weren't found" 
-														: "Some optional resources weren't found";
+	const char* line1_msg = Resources_MissingRequired ? "Recursos necesarios no fueron encontrados" 
+														: "Recursos opcionales no fueron encontrados";
 	s->lblStatus.small = true;
 
 	LLabel_Add(s,  &s->lblLine1,  line1_msg,           cres_lblLine1);
-	LLabel_Add(s,  &s->lblLine2,  "Okay to download?", cres_lblLine2);
+	LLabel_Add(s,  &s->lblLine2,  "Quiere descargarlos?", cres_lblLine2);
 	LLabel_Add(s,  &s->lblStatus, "",                  cres_lblStatus);
 
-	LButton_Add(s, &s->btnYes, 70, 35, "Yes", 
+	LButton_Add(s, &s->btnYes, 70, 35, "Si", 
 				CheckResourcesScreen_Yes,  cres_btnYes);
 	LButton_Add(s, &s->btnNo,  70, 35, "No",  
 				CheckResourcesScreen_Next, cres_btnNo);
@@ -1088,7 +1088,7 @@ static void CheckResourcesScreen_Activated(struct LScreen* s_) {
 		
 	size = Resources_MissingSize / 1024.0f;
 	String_InitArray(str, buffer);
-	String_Format1(&str, "&eDownload size: %f2 megabytes", &size);
+	String_Format1(&str, "&ePeso de descarga: %f2 MB", &size);
 	LLabel_SetText(&s->lblStatus, &str);
 }
 
@@ -1150,7 +1150,7 @@ static void FetchResourcesScreen_Error(struct HttpRequest* req) {
 	cc_string str; char buffer[STRING_SIZE];
 	String_InitArray(str, buffer);
 
-	Launcher_FormatHttpError(req, "downloading resources", &str);
+	Launcher_FormatHttpError(req, "Descargando recursos", &str);
 	LLabel_SetText(&FetchResourcesScreen.lblStatus, &str);
 }
 
@@ -1159,7 +1159,7 @@ static void FetchResourcesScreen_Activated(struct LScreen* s_) {
 	s->lblStatus.small = true;
 
 	LLabel_Add(s,  &s->lblStatus,   "",    fres_lblStatus);
-	LButton_Add(s, &s->btnCancel,   120, 35, "Cancel",                   
+	LButton_Add(s, &s->btnCancel,   120, 35, "Cancelar",                   
 				CheckResourcesScreen_Next, fres_btnCancel);
 	LSlider_Add(s, &s->sdrProgress, 200, 12, BitmapColor_RGB(0, 220, 0), fres_sdrProgress);
 
@@ -1177,7 +1177,7 @@ static void FetchResourcesScreen_UpdateStatus(struct FetchResourcesScreen* s, in
 
 	String_InitArray(str, strBuffer);
 	count = Fetcher_Downloaded + 1;
-	String_Format3(&str, "&eFetching %c.. (%i/%i)", name, &count, &Resources_MissingCount);
+	String_Format3(&str, "&eDescargando: %c.. (%i/%i)", name, &count, &Resources_MissingCount);
 
 	if (String_Equals(&str, &s->lblStatus.text)) return;
 	LLabel_SetText(&s->lblStatus, &str);
@@ -1325,14 +1325,14 @@ static void ServersScreen_ReloadServers(struct ServersScreen* s) {
 }
 
 static void ServersScreen_AddWidgets(struct ServersScreen* s) {
-	LInput_Add(s,  &s->iptSearch, 370, "Search servers..",               srv_iptSearch);
+	LInput_Add(s,  &s->iptSearch, 370, "Buscar servidores..",               srv_iptSearch);
 	LInput_Add(s,  &s->iptHash,   475, "classicube.net/server/play/...", srv_iptHash);
 
-	LButton_Add(s, &s->btnBack,    110, 30, "Back",    
+	LButton_Add(s, &s->btnBack,    110, 30, "Volver",    
 				SwitchToMain,          srv_btnBack);
-	LButton_Add(s, &s->btnConnect, 130, 30, "Connect", 
+	LButton_Add(s, &s->btnConnect, 130, 30, "Conectar", 
 				ServersScreen_Connect, srv_btnConnect);
-	LButton_Add(s, &s->btnRefresh, 110, 30, "Refresh", 
+	LButton_Add(s, &s->btnRefresh, 110, 30, "Recargar", 
 				ServersScreen_Refresh, srv_btnRefresh);
 
 	s->iptSearch.skipsEnter    = true;
@@ -1389,7 +1389,7 @@ static void ServersScreen_Tick(struct LScreen* s_) {
 	}
 
 	LButton_SetConst(&s->btnRefresh, 
-				FetchServersTask.Base.success ? "Refresh" : "&cFailed");
+				FetchServersTask.Base.success ? "Recargar" : "&cError");
 }
 
 static void ServersScreen_MouseWheel(struct LScreen* s_, float delta) {
@@ -1477,7 +1477,7 @@ static void SettingsScreen_DPIScaling(struct LCheckbox* w) {
 #if defined CC_BUILD_WIN
 	DisplayInfo.DPIScaling = w->value;
 	Options_SetBool(OPT_DPI_SCALING, w->value);
-	Window_ShowDialog("Restart required", "You must restart ClassiCube before display scaling takes effect");
+	Window_ShowDialog("Reinicio requerido", "Necesitas reiniciar CubeGX para aplicar los cambios");
 #else
 	Window_ShowDialog("Restart required", "Display scaling is currently only supported on Windows");
 #endif
@@ -1485,29 +1485,29 @@ static void SettingsScreen_DPIScaling(struct LCheckbox* w) {
 
 static void SettingsScreen_AddWidgets(struct SettingsScreen* s) {
 	LLine_Add(s,   &s->sep, 380, set_sep);
-	LButton_Add(s, &s->btnMode, 110, 35, "Mode", 
+	LButton_Add(s, &s->btnMode, 110, 35, "Modo", 
 				SwitchToChooseMode, set_btnMode);
-	LLabel_Add(s,  &s->lblMode, "&eChange the enabled features", set_lblMode);
+	LLabel_Add(s,  &s->lblMode, "&eCambialas opciones del juego", set_lblMode);
 
 	if (!Options_GetBool(OPT_CLASSIC_MODE, false)) {
-		LButton_Add(s, &s->btnColours, 110, 35, "Theme", 
+		LButton_Add(s, &s->btnColours, 110, 35, "Tema", 
 					SwitchToThemes, set_btnColours);
-		LLabel_Add(s,  &s->lblColours, "&eChange how the launcher looks", set_lblColours);
+		LLabel_Add(s,  &s->lblColours, "&ePersonaliza tu launcher... dentro de lo que cabe", set_lblColours);
 	}
 
 #if defined CC_BUILD_MOBILE
 	LCheckbox_Add(s, &s->cbExtra, "Force landscape", 
 				SettingsScreen_LockOrientation, set_cbExtra);
 #else
-	LCheckbox_Add(s, &s->cbExtra, "Close this after game starts", 
+	LCheckbox_Add(s, &s->cbExtra, "Cerrar launcher al jugar", 
 				SettingsScreen_AutoClose,       set_cbExtra);
 #endif
 
-	LCheckbox_Add(s, &s->cbEmpty, "Show empty servers in list", 
+	LCheckbox_Add(s, &s->cbEmpty, "Mostrar servidores vacíos", 
 				SettingsScreen_ShowEmpty,  set_cbEmpty);
-	LCheckbox_Add(s, &s->cbScale, "Use display scaling", 
+	LCheckbox_Add(s, &s->cbScale, "Usar escalado de pantalla", 
 				SettingsScreen_DPIScaling, set_cbScale);
-	LButton_Add(s,   &s->btnBack, 80, 35, "Back", 
+	LButton_Add(s,   &s->btnBack, 80, 35, "Volver", 
 				SwitchToMain, set_btnBack);
 }
 
@@ -1533,7 +1533,7 @@ void SettingsScreen_SetActive(void) {
 	s->maxWidgets = Array_Elems(settings_widgets);
 
 	s->Activated      = SettingsScreen_Activated;
-	s->title          = "Options";
+	s->title          = "Opciones";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);
@@ -1578,15 +1578,15 @@ static void ThemesScreen_Nordic(void* w) {
 static void ThemesScreen_Activated(struct LScreen* s_) {
 	struct ThemesScreen* s = (struct ThemesScreen*)s_;
 
-	LButton_Add(s, &s->btnModern,  200, 35, "Modern",  
+	LButton_Add(s, &s->btnModern,  200, 35, "Moderno",  
 				ThemesScreen_Modern,  the_btnModern);
-	LButton_Add(s, &s->btnClassic, 200, 35, "Classic", 
+	LButton_Add(s, &s->btnClassic, 200, 35, "Clasico", 
 				ThemesScreen_Classic, the_btnClassic);
 	LButton_Add(s, &s->btnNordic,  200, 35, "Nordic",  
 				ThemesScreen_Nordic,  the_btnNordic);
 	LButton_Add(s, &s->btnCustom,  200, 35, "Custom",  
 				SwitchToColours,      the_btnCustom);
-	LButton_Add(s, &s->btnBack,     80, 35, "Back",    
+	LButton_Add(s, &s->btnBack,     80, 35, "Volver",    
 				SwitchToSettings,     the_btnBack);
 }
 
@@ -1598,7 +1598,7 @@ void ThemesScreen_SetActive(void) {
 	s->maxWidgets = Array_Elems(themes_widgets);
 
 	s->Activated      = ThemesScreen_Activated;
-	s->title          = "Select theme";
+	s->title          = "Seleccionar tema";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);
@@ -1682,8 +1682,8 @@ static void UpdatesScreen_Format(struct LLabel* lbl, const char* prefix, cc_uint
 }
 
 static void UpdatesScreen_FormatBoth(struct UpdatesScreen* s) {
-	UpdatesScreen_Format(&s->lblRel, "Latest release: ",   CheckUpdateTask.relTimestamp);
-	UpdatesScreen_Format(&s->lblDev, "Latest dev build: ", CheckUpdateTask.devTimestamp);
+	UpdatesScreen_Format(&s->lblRel, "Compilacion reciente: ",   CheckUpdateTask.relTimestamp);
+	UpdatesScreen_Format(&s->lblDev, "Compilacion reciente (DEV): ", CheckUpdateTask.devTimestamp);
 }
 
 static void UpdatesScreen_UpdateHeader(struct UpdatesScreen* s, cc_string* str) {
@@ -1776,13 +1776,13 @@ static void UpdatesScreen_AddWidgets(struct UpdatesScreen* s) {
 
 	LLine_Add(s,   &s->seps[0],   320,                   upd_seps0);
 	LLine_Add(s,   &s->seps[1],   320,                   upd_seps1);
-	LLabel_Add(s,  &s->lblYour, "Your build: (unknown)", upd_lblYour);
+	LLabel_Add(s,  &s->lblYour, "Tu compilacion: (unknown)", upd_lblYour);
 
-	LLabel_Add(s,  &s->lblRel, "Latest release: Checking..",   upd_lblRel);
-	LLabel_Add(s,  &s->lblDev, "Latest dev build: Checking..", upd_lblDev);
+	LLabel_Add(s,  &s->lblRel, "Compilacion reciente: Checking..",   upd_lblRel);
+	LLabel_Add(s,  &s->lblDev, "Compilacion reciente (DEV): Checking..", upd_lblDev);
 	LLabel_Add(s,  &s->lblStatus, "",              upd_lblStatus);
 	LLabel_Add(s,  &s->lblInfo, Updater_Info.info, upd_lblInfo);
-	LButton_Add(s, &s->btnBack, 80, 35, "Back", 
+	LButton_Add(s, &s->btnBack, 80, 35, "Volver", 
 				SwitchToMain, upd_btnBack);
 
 	if (builds >= 1) {
@@ -1845,7 +1845,7 @@ void UpdatesScreen_SetActive(void) {
 	s->Activated      = UpdatesScreen_Activated;
 	s->Tick           = UpdatesScreen_Tick;
 	s->Deactivated    = UpdatesScreen_Deactivated;
-	s->title          = "Update game";
+	s->title          = "Aztualizar juego";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);

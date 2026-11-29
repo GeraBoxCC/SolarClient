@@ -98,7 +98,7 @@ void SSLBackend_Init(cc_bool verifyCerts) {
 cc_bool SSLBackend_DescribeError(cc_result res, cc_string* dst) {
 	switch (res) {
 	case SSL_ERROR_SHIFT | BR_ERR_X509_EXPIRED:
-		String_AppendConst(dst, "The website's SSL certificate is expired or not yet valid");
+		String_AppendConst(dst, "El certificado del sitio ha expirado no es valido.");
 		return true;
 	case SSL_ERROR_SHIFT | BR_ERR_X509_NOT_TRUSTED:
 		String_AppendConst(dst, "The website's SSL certificate was issued by an authority that is not trusted");
