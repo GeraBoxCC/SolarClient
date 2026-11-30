@@ -268,7 +268,7 @@ void ChooseModeScreen_SetActive(cc_bool firstTime) {
 	s->firstTime  = firstTime;
 
 	s->Activated      = ChooseModeScreen_Activated;
-	s->title          = "Seleccionar modo";
+	s->title          = "Modo";
 	s->onEnterWidget  = (struct LWidget*)&s->btnEnhanced;
 	s->onEscapeWidget = firstTime ? NULL : (struct LWidget*)&s->btnBack;
 
@@ -838,7 +838,7 @@ static void MainScreen_ApplyUpdateLabel(struct MainScreen* s) {
 #ifdef CC_BUILD_FLATPAK
 		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aUpdate available" : "&eUp to date");
 #else
-		LLabel_SetConst(&s->lblUpdate, latest > current ? "&eActualizacion!" : "&eAl dia");
+		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aActualiza!" : "&eAl dia");
 #endif
 	} else {
 		LLabel_SetConst(&s->lblUpdate, "&cError!");
@@ -892,7 +892,7 @@ static void MainScreen_Activated(struct LScreen* s_) {
 		LLabel_Add(s,  &s->lblUpdate,  "&eRevisando....",      
 					Updater_Supported ? main_lblUpdate_N : main_lblUpdate_H);
 		if (Updater_Supported) {
-			LButton_Add(s, &s->btnUpdates,  100, 35, "Actualizaciones", 
+			LButton_Add(s, &s->btnUpdates,  100, 35, "Actualizar", 
 						SwitchToUpdates, main_btnUpdates);
 		}
 	}
@@ -981,7 +981,7 @@ static void MainScreen_ServersError(struct HttpRequest* req) {
 }
 
 static void MainScreen_FetchServerError(struct HttpRequest* req) {
-	MainScreen_Error(req, "fetching server details");
+	MainScreen_Error(req, "Obteniendo detalles de servidores");
 }
 
 static void MainScreen_TickFetchServers(struct MainScreen* s) {
@@ -1022,7 +1022,7 @@ void MainScreen_SetActive(void) {
 	s->Activated     = MainScreen_Activated;
 	s->LoadState     = MainScreen_Load;
 	s->Tick          = MainScreen_Tick;
-	s->title         = "CubeGX";
+	s->title         = "SolarClient";
 
 #ifdef CC_BUILD_NETWORKING
 	s->onEnterWidget = (struct LWidget*)&s->btnLogin;
@@ -1066,8 +1066,8 @@ static void CheckResourcesScreen_Next(void* w) {
 }
 
 static void CheckResourcesScreen_AddWidgets(struct CheckResourcesScreen* s) {
-	const char* line1_msg = Resources_MissingRequired ? "Recursos necesarios no fueron encontrados" 
-														: "Recursos opcionales no fueron encontrados";
+	const char* line1_msg = Resources_MissingRequired ? "Recursos necesarios no encontrados" 
+														: "Recursos opcionales no encontrados";
 	s->lblStatus.small = true;
 
 	LLabel_Add(s,  &s->lblLine1,  line1_msg,           cres_lblLine1);
@@ -1252,9 +1252,9 @@ static void ServersScreen_FetchError(struct HttpRequest* req) {
 	cc_string log; char logBuffer[256];
 	String_InitArray_NT(log, logBuffer);
 
-	Launcher_FormatHttpError(req, "fetching server info", &log);
+	Launcher_FormatHttpError(req, "Obteniendo informacion del servidor..", &log);
 	logBuffer[log.length] = '\0';
-	Window_ShowDialog("Error fetching server details", logBuffer);
+	Window_ShowDialog("Error al obtener informacion del servidor.", logBuffer);
 }
 
 static void ServersScreen_DoConnect(const cc_string* hash) {
@@ -1293,7 +1293,7 @@ static void ServersScreen_Refresh(void* w) {
 
 	FetchServersTask_Run();
 	btn = &ServersScreen.btnRefresh;
-	LButton_SetConst(btn, "&eWorking..");
+	LButton_SetConst(btn, "&eTrabajando en ello..");
 }
 
 static void ServersScreen_SearchChanged(struct LInput* w) {
@@ -1477,7 +1477,7 @@ static void SettingsScreen_DPIScaling(struct LCheckbox* w) {
 #if defined CC_BUILD_WIN
 	DisplayInfo.DPIScaling = w->value;
 	Options_SetBool(OPT_DPI_SCALING, w->value);
-	Window_ShowDialog("Reinicio requerido", "Necesitas reiniciar CubeGX para aplicar los cambios");
+	Window_ShowDialog("Reinicio requerido", "Necesitas reiniciar el cliente para aplicar los cambios");
 #else
 	Window_ShowDialog("Restart required", "Display scaling is currently only supported on Windows");
 #endif
@@ -1487,12 +1487,12 @@ static void SettingsScreen_AddWidgets(struct SettingsScreen* s) {
 	LLine_Add(s,   &s->sep, 380, set_sep);
 	LButton_Add(s, &s->btnMode, 110, 35, "Modo", 
 				SwitchToChooseMode, set_btnMode);
-	LLabel_Add(s,  &s->lblMode, "&eCambialas opciones del juego", set_lblMode);
+	LLabel_Add(s,  &s->lblMode, "&eCambia las opciones del juego", set_lblMode);
 
 	if (!Options_GetBool(OPT_CLASSIC_MODE, false)) {
 		LButton_Add(s, &s->btnColours, 110, 35, "Tema", 
 					SwitchToThemes, set_btnColours);
-		LLabel_Add(s,  &s->lblColours, "&ePersonaliza tu launcher... dentro de lo que cabe", set_lblColours);
+		LLabel_Add(s,  &s->lblColours, "&ePersonaliza tu launcher", set_lblColours);
 	}
 
 #if defined CC_BUILD_MOBILE
@@ -1598,7 +1598,7 @@ void ThemesScreen_SetActive(void) {
 	s->maxWidgets = Array_Elems(themes_widgets);
 
 	s->Activated      = ThemesScreen_Activated;
-	s->title          = "Seleccionar tema";
+	s->title          = "Temas";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);
@@ -1645,13 +1645,13 @@ CC_NOINLINE static void UpdatesScreen_FormatTime(cc_string* str, int delta) {
 	int unit, value = Math_AbsI(delta);
 
 	if (value < SECS_PER_MIN) {
-		span = "second";  unit = 1;
+		span = "segundos";  unit = 1;
 	} else if (value < SECS_PER_HOUR) {
-		span = "minute";  unit = SECS_PER_MIN;
+		span = "minutos";  unit = SECS_PER_MIN;
 	} else if (value < SECS_PER_DAY) {
-		span = "hour";    unit = SECS_PER_HOUR;
+		span = "horas";    unit = SECS_PER_HOUR;
 	} else {
-		span = "day";     unit = SECS_PER_DAY;
+		span = "dias";     unit = SECS_PER_DAY;
 	}
 
 	value /= unit;
@@ -1660,7 +1660,7 @@ CC_NOINLINE static void UpdatesScreen_FormatTime(cc_string* str, int delta) {
 	String_AppendConst(str, span);
 
 	if (value > 1) String_Append(str, 's');
-	String_AppendConst(str, delta >= 0 ? " ago" : " in the future");
+	String_AppendConst(str, delta >= 0 ? " termino." : " en el futuro.");
 }
 
 static void UpdatesScreen_Format(struct LLabel* lbl, const char* prefix, cc_uint64 timestamp) {
@@ -1672,7 +1672,7 @@ static void UpdatesScreen_Format(struct LLabel* lbl, const char* prefix, cc_uint
 	String_AppendConst(&str, prefix);
 
 	if (!timestamp) {
-		String_AppendConst(&str, "&cCheck failed");
+		String_AppendConst(&str, "&cRev. Error");
 	} else {
 		now   = DateTime_CurrentUTC() - UNIX_EPOCH_SECONDS;
 		delta = (int)(now - timestamp);
@@ -1682,14 +1682,14 @@ static void UpdatesScreen_Format(struct LLabel* lbl, const char* prefix, cc_uint
 }
 
 static void UpdatesScreen_FormatBoth(struct UpdatesScreen* s) {
-	UpdatesScreen_Format(&s->lblRel, "Compilacion reciente: ",   CheckUpdateTask.relTimestamp);
-	UpdatesScreen_Format(&s->lblDev, "Compilacion reciente (DEV): ", CheckUpdateTask.devTimestamp);
+	UpdatesScreen_Format(&s->lblRel, "Ultima compilacion: ",   CheckUpdateTask.relTimestamp);
+	UpdatesScreen_Format(&s->lblDev, "Ultima compilacion dev: ", CheckUpdateTask.devTimestamp);
 }
 
 static void UpdatesScreen_UpdateHeader(struct UpdatesScreen* s, cc_string* str) {
-	const char* message = s->release ? "release " : "dev build ";
+	const char* message = s->release ? "ultima " : "dev comp. ";
 
-	String_Format2(str, "&eFetching latest %c%c", 
+	String_Format2(str, "&eObteniendo mas reciente... %c%c", 
 					message, Updater_Info.builds[s->buildIndex].name);
 }
 
@@ -1749,7 +1749,7 @@ static void FetchUpdatesError(struct HttpRequest* req) {
 	cc_string str; char strBuffer[STRING_SIZE];
 	String_InitArray(str, strBuffer);
 
-	Launcher_FormatHttpError(req, "fetching update", &str);
+	Launcher_FormatHttpError(req, "Obteniendo actualizacion...", &str);
 	LLabel_SetText(&UpdatesScreen.lblStatus, &str);
 }
 
@@ -1778,8 +1778,8 @@ static void UpdatesScreen_AddWidgets(struct UpdatesScreen* s) {
 	LLine_Add(s,   &s->seps[1],   320,                   upd_seps1);
 	LLabel_Add(s,  &s->lblYour, "Tu compilacion: (unknown)", upd_lblYour);
 
-	LLabel_Add(s,  &s->lblRel, "Compilacion reciente: Checking..",   upd_lblRel);
-	LLabel_Add(s,  &s->lblDev, "Compilacion reciente (DEV): Checking..", upd_lblDev);
+	LLabel_Add(s,  &s->lblRel, "Ultima compilacion: Checking..",   upd_lblRel);
+	LLabel_Add(s,  &s->lblDev, "Ultima compilacion dev: Checking..", upd_lblDev);
 	LLabel_Add(s,  &s->lblStatus, "",              upd_lblStatus);
 	LLabel_Add(s,  &s->lblInfo, Updater_Info.info, upd_lblInfo);
 	LButton_Add(s, &s->btnBack, 80, 35, "Volver", 
@@ -1845,7 +1845,7 @@ void UpdatesScreen_SetActive(void) {
 	s->Activated      = UpdatesScreen_Activated;
 	s->Tick           = UpdatesScreen_Tick;
 	s->Deactivated    = UpdatesScreen_Deactivated;
-	s->title          = "Aztualizar juego";
+	s->title          = "&eActualizar";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);

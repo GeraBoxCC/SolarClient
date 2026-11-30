@@ -9,11 +9,11 @@ Copyright 2014-2025 ClassiCube | Licensed under BSD-3
 #define GAME_APP_VER "1.0"
 
 
-#define GAME_APP_NAME  "CubeGX 1.0"
+#define GAME_APP_NAME  "SolarClient 1.0"
 #if defined CC_BUILD_WEB
-#define GAME_APP_TITLE "CubeGX"
+#define GAME_APP_TITLE "SolarClient"
 #else
-#define GAME_APP_TITLE "CubeGX 1.0"
+#define GAME_APP_TITLE "SolarClient 1.0"
 #endif
 
 /* Max number of characters classic strings can have */
