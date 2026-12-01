@@ -61,6 +61,12 @@ void NostalgiaFunctionalityScreen_Show(void);
 void NostalgiaMenuScreen_Show(void);
 
 void UrlWarningOverlay_Show(const cc_string* url);
+/* Devuelve si la URL es de una imagen que se puede mostrar (PNG) */
+cc_bool LinkImage_IsImageUrl(const cc_string* url);
+/* Muestra la imagen de la URL a pantalla completa, con boton para cerrar */
+void ImageOverlay_Show(const cc_string* url);
+/* Revisa un mensaje del chat y muestra una vista previa si tiene un enlace a una imagen */
+void LinkPreview_OnChat(const cc_string* msg);
 void TexIdsOverlay_Show(void);
 void TexPackOverlay_Show(const cc_string* url);
 #ifdef CC_BUILD_TOUCH

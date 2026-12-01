@@ -1040,6 +1040,7 @@ static void ChatScreen_ChatReceived(void* screen, const cc_string* msg, int type
 	if (Gfx.LostContext) return;
 
 	if (type == MSG_TYPE_NORMAL) {
+		LinkPreview_OnChat(msg);
 		s->dirty = true;
 		s->chatIndex++;
 		if (!Gui.Chatlines) return;
@@ -1309,6 +1310,7 @@ static int ChatScreen_PointerDown(void* screen, int id, int x, int y) {
 		if (!Utils_IsUrlPrefix(&text)) return false;
 
 		if (Chat_GetLogTime(s->chatIndex + i) + 10 < Game.Time) return false;
+		if (LinkImage_IsImageUrl(&text)) { ImageOverlay_Show(&text); return TOUCH_TYPE_GUI; }
 		UrlWarningOverlay_Show(&text); return TOUCH_TYPE_GUI;
 	}
 
@@ -1344,7 +1346,9 @@ static int ChatScreen_PointerDown(void* screen, int id, int x, int y) {
 	TextGroupWidget_GetSelected(&s->chat, &text, x, y);
 	if (!text.length) return false;
 
-	if (Utils_IsUrlPrefix(&text) && Process_OpenSupported) {
+	if (LinkImage_IsImageUrl(&text)) {
+		ImageOverlay_Show(&text);
+	} else if (Utils_IsUrlPrefix(&text) && Process_OpenSupported) {
 		UrlWarningOverlay_Show(&text);
 	} else if (Gui.ClickableChat) {
 		ChatScreen_AppendInput(&text);
