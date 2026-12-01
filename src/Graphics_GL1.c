@@ -427,18 +427,18 @@ cc_bool Gfx_WarnIfNecessary(void) {
 	cc_string renderer = String_FromReadonly((const char*)_glGetString(GL_RENDERER));
 
 	if (String_ContainsConst(&renderer, "llvmpipe")) {
-		Chat_AddRaw("&cSoftware rendering is being used, performance will greatly suffer.");
-		Chat_AddRaw("&cVSync may not work, and you may see disappearing clouds and map edges.");
-		Chat_AddRaw("&cYou may need to install video card drivers.");
+		Chat_AddRaw("&cSe usa render por software, el rendimiento sera muy malo.");
+		Chat_AddRaw("&cPuede que VSync no funcione y desaparezcan nubes y bordes.");
+		Chat_AddRaw("&cPuede que necesites instalar drivers de video.");
 
 		Gfx.Limitations |= GFX_LIMIT_VERTEX_ONLY_FOG;
 		return true;
 	}
 	if (String_ContainsConst(&renderer, "Intel")) {
-		Chat_AddRaw("&cIntel graphics cards are known to have issues with the OpenGL build.");
-		Chat_AddRaw("&cVSync may not work, and you may see disappearing clouds and map edges.");
+		Chat_AddRaw("&cLas tarjetas Intel tienen problemas con la version OpenGL.");
+		Chat_AddRaw("&cPuede que VSync no funcione y desaparezcan nubes y bordes.");
 		#ifdef CC_BUILD_WIN
-		Chat_AddRaw("&cTry downloading the Direct3D 9 build instead.");
+		Chat_AddRaw("&cPrueba la version Direct3D 9.");
 		#endif
 
 		Gfx.Limitations |= GFX_LIMIT_VERTEX_ONLY_FOG;
@@ -450,7 +450,7 @@ cc_bool Gfx_WarnIfNecessary(void) {
 		Gfx.Limitations |= GFX_LIMIT_MINIMAL;
 		mbx = true;
 	} else if (!String_ContainsConst(&renderer, "HW")) {
-		Chat_AddRaw("&cSoftware rendering is being used, performance will greatly suffer.");
+		Chat_AddRaw("&cSe usa render por software, el rendimiento sera muy malo.");
 
 		Gfx.Limitations |= GFX_LIMIT_MINIMAL;
 		return true;
@@ -605,10 +605,10 @@ static void APIENTRY gl11_vertexPointer(GLint size, GLenum type, GLsizei stride,
 
 
 static void FallbackOpenGL(void) {
-	Window_ShowDialog("Performance warning",
-		"Your system only supports only OpenGL 1.1\n" \
-		"This is usually caused by graphics drivers not being installed\n\n" \
-		"As such you will likely experience very poor performance");
+	Window_ShowDialog("Aviso de rendimiento",
+		"Tu sistema solo soporta OpenGL 1.1\n" \
+		"Esto suele pasar si no hay drivers graficos instalados\n\n" \
+		"Por eso es probable que tengas muy bajo rendimiento");
 	customMipmapsLevels = false;
 		
 	genBuffer        = legacy_genBuffer;
@@ -625,7 +625,7 @@ static void FallbackOpenGL(void) {
 
 	/* OpenGL 1.0 fallback support */
 	if (_realDrawElements) return;
-	Window_ShowDialog("Performance warning", "OpenGL 1.0 only support, expect awful performance");
+	Window_ShowDialog("Aviso de rendimiento", "Solo soporta OpenGL 1.0, espera un rendimiento pesimo");
 
 	_glDrawElements    = gl10_drawElements;    _glColorPointer  = gl10_colorPointer;
 	_glTexCoordPointer = gl10_texCoordPointer; _glVertexPointer = gl10_vertexPointer;
@@ -642,8 +642,8 @@ static void FallbackOpenGL(void) {
 #else
 /* No point in even trying for other systems */
 static void FallbackOpenGL(void) {
-	Logger_FailToStart("Only OpenGL 1.1 supported.\n\n" \
-		"Compile the game with CC_BUILD_GL11, or ask on the ClassiCube forums for it");
+	Logger_FailToStart("Solo se soporta OpenGL 1.1.\n\n" \
+		"Compila el juego con CC_BUILD_GL11, o pregunta en los foros de ClassiCube");
 }
 #endif
 
@@ -696,4 +696,3 @@ static void GLBackend_Init(void) {
 #endif
 }
 #endif
-

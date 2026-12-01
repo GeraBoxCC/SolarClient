@@ -45,7 +45,7 @@ static void TickQueue_Resize(struct TickQueue* queue) {
 	int i, idx, capacity;
 
 	if (queue->capacity >= (Int32_MaxValue / 4)) {
-		Chat_AddRaw("&cToo many physics entries, clearing");
+		Chat_AddRaw("&cDemasiadas entradas de fisica, limpiando");
 		TickQueue_Clear(queue);
 	}
 

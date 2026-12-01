@@ -345,7 +345,7 @@ static cc_result ApplySkin(struct Entity* e, struct Bitmap* bmp, struct Stream* 
 	e->SkinType = Utils_CalcSkinType(bmp);
 
 	if (!Gfx_CheckTextureSize(bmp->width, bmp->height, 0)) {
-		Chat_Add1("&cSkin %s is too large", skin);
+		Chat_Add1("&cLa skin %s es muy grande", skin);
 	} else {
 		if (e->Model->flags & MODEL_FLAG_CLEAR_HAT)
 			Entity_ClearHat(bmp, e->SkinType);
@@ -360,7 +360,7 @@ static void LogInvalidSkin(cc_result res, const cc_string* skin, const cc_uint8*
 	cc_string msg; char msgBuffer[256];
 	String_InitArray(msg, msgBuffer);
 
-	Logger_FormatWarn2(&msg, res, "decoding skin", skin, Platform_DescribeError);
+	Logger_FormatWarn2(&msg, res, "Decodificando skin", skin, Platform_DescribeError);
 	if (res != PNG_ERR_INVALID_SIG) { Logger_WarnFunc(&msg); return; }
 
 	String_AppendConst(&msg, " (got ");
@@ -914,7 +914,7 @@ static cc_bool LocalPlayer_HandleRespawn(int key, struct InputDevice* device, cc
 		return true;
 	} else if (!p->_warnedRespawn) {
 		p->_warnedRespawn = true;
-		if (hackPermMsgs) Chat_AddRaw("&cRespawning is currently disabled");
+		if (hackPermMsgs) Chat_AddRaw("&cReaparecer esta desactivado");
 	}
 	return false;
 }
@@ -929,7 +929,7 @@ static cc_bool LocalPlayer_HandleSetSpawn(int key, struct InputDevice* device) {
 	if (p->Hacks.CanRespawn) {
 
 		if (!p->Hacks.CanNoclip && !p->Base.OnGround) {
-			Chat_AddRaw("&cCannot set spawn midair when noclip is disabled");
+			Chat_AddRaw("&cNo puedes fijar spawn en el aire sin noclip");
 			return false;
 		}
 
@@ -961,7 +961,7 @@ static cc_bool LocalPlayer_HandleFly(int key, struct InputDevice* device) {
 		return true;
 	} else if (!p->_warnedFly) {
 		p->_warnedFly = true;
-		if (hackPermMsgs) Chat_AddRaw("&cFlying is currently disabled");
+		if (hackPermMsgs) Chat_AddRaw("&cVolar esta desactivado");
 	}
 	return false;
 }
@@ -979,7 +979,7 @@ static cc_bool LocalPlayer_HandleNoclip(int key, struct InputDevice* device) {
 		return true;
 	} else if (!p->_warnedNoclip) {
 		p->_warnedNoclip = true;
-		if (hackPermMsgs) Chat_AddRaw("&cNoclip is currently disabled");
+		if (hackPermMsgs) Chat_AddRaw("&cNoclip esta desactivado");
 	}
 	return false;
 }
@@ -1093,7 +1093,7 @@ cc_bool LocalPlayer_CheckCanZoom(struct LocalPlayer* p) {
 
 	if (!p->_warnedZoom) {
 		p->_warnedZoom = true;
-		if (hackPermMsgs) Chat_AddRaw("&cCannot zoom camera out as flying is currently disabled");
+		if (hackPermMsgs) Chat_AddRaw("&cNo se puede alejar la camara con volar desactivado");
 	}
 	return false;
 }

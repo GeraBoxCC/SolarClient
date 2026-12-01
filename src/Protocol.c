@@ -418,7 +418,7 @@ static cc_result MapState_Read(struct MapState* m) {
 		m->blocks = (BlockRaw*)Mem_TryAlloc(map_volume, 1);
 		/* unlikely but possible */
 		if (!m->blocks) {
-			Window_ShowDialog("Out of memory", "Not enough free memory to join that map.\nTry joining a different map.");
+			Window_ShowDialog("Sin memoria", "No hay memoria libre para unirse a ese mapa.\nPrueba con otro mapa.");
 			m->allocFailed = true;
 			return 0;
 		}
@@ -618,18 +618,18 @@ static void Classic_LevelFinalise(cc_uint8* data) {
 	volume = width * height * length;
 
 	if (map1.allocFailed) {
-		Chat_AddRaw("&cFailed to load map, try joining a different map");
-		Chat_AddRaw("   &cNot enough free memory to load the map");
+		Chat_AddRaw("&cNo se pudo cargar el mapa, prueba otro mapa");
+		Chat_AddRaw("   &cNo hay memoria libre para cargar el mapa");
 	} else if (!map1.blocks) {
-		Chat_AddRaw("&cFailed to load map, try joining a different map");
-		Chat_AddRaw("   &cAttempted to load map without a Blocks array");
+		Chat_AddRaw("&cNo se pudo cargar el mapa, prueba otro mapa");
+		Chat_AddRaw("   &cMapa sin arreglo de bloques");
 	} else if (map_volume != volume) {
-		Chat_AddRaw("&cFailed to load map, try joining a different map");
-		Chat_Add2(  "   &cBlocks array size (%i) does not match volume of map (%i)", &map_volume, &volume);
+		Chat_AddRaw("&cNo se pudo cargar el mapa, prueba otro mapa");
+		Chat_Add2(  "   &cTamano de bloques (%i) no coincide con el mapa (%i)", &map_volume, &volume);
 		FreeMapStates();
 	} else if (!World_CheckVolume(width, height, length)) {
-		Chat_AddRaw("&cFailed to load map, try joining a different map");
-		Chat_AddRaw("   &cAttempted to load map over 2 GB in size");
+		Chat_AddRaw("&cNo se pudo cargar el mapa, prueba otro mapa");
+		Chat_AddRaw("   &cMapas de mas de 2 GB no soportados");
 		FreeMapStates();
 	}
 	
@@ -1005,7 +1005,7 @@ static void CPE_ExtInfo(cc_uint8* data) {
 	static const cc_string d3Server = String_FromConst("D3 server");
 	cc_string appName = UNSAFE_GetString(data);
 	cpe_needD3Fix     = String_CaselessStarts(&appName, &d3Server);
-	Chat_Add1("Server software: %s", &appName);
+	Chat_Add1("Software del servidor: %s", &appName);
 
 	/* Workaround for old MCGalaxy that send ExtEntry sync but ExtInfo async. */
 	/* Means ExtEntry may sometimes arrive before ExtInfo, so use += instead of = */
@@ -1735,7 +1735,7 @@ static void CPE_DefineModel(cc_uint8* data) {
 
 	if (numParts > MAX_CUSTOM_MODEL_PARTS) {
 		int maxParts = MAX_CUSTOM_MODEL_PARTS;
-		Chat_Add2("&cCustom Model '%s' exceeds parts limit of %i", &name, &maxParts);
+		Chat_Add2("&cEl modelo '%s' supera el limite de %i partes", &name, &maxParts);
 		return;
 	}
 

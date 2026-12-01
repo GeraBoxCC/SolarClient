@@ -62,7 +62,7 @@ static void LoadD3D9Library(void) {
 	DynamicLib_LoadAll(&path, funcs, Array_Elems(funcs), &lib);
 
 	if (lib) return;
-	Logger_FailToStart("Failed to load d3d9.dll. You may need to install Direct3D9.");
+	Logger_FailToStart("No se pudo cargar d3d9.dll. Puede que necesites instalar Direct3D9.");
 }
 
 static void CreateD3D9Instance(void) {
@@ -88,7 +88,7 @@ static void FindCompatibleViewFormat(void) {
 		res = IDirect3D9_CheckDeviceType(d3d, D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, viewFormat, viewFormat, true);
 		if (!res) return;
 	}
-	Logger_FailToStart("Failed to create back buffer. Graphics drivers may not be installed.\n\nIf that still does not work, try the OpenGL build instead");
+	Logger_FailToStart("No se pudo crear el back buffer. Puede que falten los drivers graficos.\n\nSi sigue sin funcionar, prueba la version OpenGL");
 }
 
 static void FindCompatibleDepthFormat(void) {
@@ -101,7 +101,7 @@ static void FindCompatibleDepthFormat(void) {
 		res = IDirect3D9_CheckDepthStencilMatch(d3d, D3DADAPTER_DEFAULT, D3DDEVTYPE_HAL, viewFormat, viewFormat, depthFormat);
 		if (!res) return;
 	}
-	Logger_FailToStart("Failed to create depth buffer. Graphics drivers may not be installed.\n\nIf that still does not work, try the OpenGL build instead");
+	Logger_FailToStart("No se pudo crear el depth buffer. Puede que falten los drivers graficos.\n\nSi sigue sin funcionar, prueba la version OpenGL");
 }
 
 static void D3D9_FillPresentArgs(D3DPRESENT_PARAMETERS* args) {
@@ -883,10 +883,10 @@ void Gfx_GetApiInfo(cc_string* info) {
 	String_Format1(info, "-- Using Direct3D9 (%i bit) --\n", &pointerSize);
 
 	String_Format1(info, "Adapter: %c\n",         adapter.Description);
-	String_Format1(info, "Processing mode: %c\n", D3D9_StrFlags());
-	String_Format2(info, "Video memory: %f2 MB total, %f2 free\n", &totalMem, &curMem);
+	String_Format1(info, "Modo de proceso: %c\n", D3D9_StrFlags());
+	String_Format2(info, "Memoria de video: %f2 MB total, %f2 libres\n", &totalMem, &curMem);
 	PrintMaxTextureInfo(info);
-	String_Format1(info, "Depth buffer bits: %i", &depthBits);
+	String_Format1(info, "Bits del depth buffer: %i", &depthBits);
 }
 
 void Gfx_OnWindowResize(int width, int height) {

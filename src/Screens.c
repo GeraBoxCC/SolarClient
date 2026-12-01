@@ -98,7 +98,7 @@ static void HUDScreen_RemakeLine1(struct HUDScreen* s) {
 	fps = s->accumulator == 0 ? 1 : (int)(s->frames / s->accumulator);
 
 	if (Gfx.ReducedPerfMode || (Gfx.ReducedPerfModeCooldown > 0)) {
-		String_AppendConst(&status, "(low perf mode), ");
+		String_AppendConst(&status, "(modo bajo rend.), ");
 		Gfx.ReducedPerfModeCooldown--;
 	} else if (fps == 0) {
 		/* Running at less than 1 FPS.. */
@@ -1146,9 +1146,9 @@ static void ChatScreen_ContextRecreated(void* screen) {
 #ifdef CC_BUILD_TOUCH
 	if (!Gui.TouchUI) return;
 	Gui_MakeTitleFont(&font);
-	ButtonWidget_SetConst(&s->more,   "More",   &font);
-	ButtonWidget_SetConst(&s->send,   "Send",   &font);
-	ButtonWidget_SetConst(&s->cancel, "Cancel", &font);
+	ButtonWidget_SetConst(&s->more,   "Mas",   &font);
+	ButtonWidget_SetConst(&s->send,   "Enviar",   &font);
+	ButtonWidget_SetConst(&s->cancel, "Cancelar", &font);
 	Font_Free(&font);
 #endif
 }
@@ -1732,8 +1732,8 @@ static void InventoryScreen_GetTitleText(cc_string* desc, BlockID block) {
 	if (Game_ClassicMode) return;
 
 	String_Format1(desc, " (ID %i&f", &block_);
-	if (!Blocks.CanPlace[block])  { String_AppendConst(desc,  ", place &cNo&f"); }
-	if (!Blocks.CanDelete[block]) { String_AppendConst(desc, ", delete &cNo&f"); }
+	if (!Blocks.CanPlace[block])  { String_AppendConst(desc,  ", poner &cNo&f"); }
+	if (!Blocks.CanDelete[block]) { String_AppendConst(desc, ", borrar &cNo&f"); }
 	String_Append(desc, ')');
 }
 

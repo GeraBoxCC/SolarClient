@@ -54,15 +54,15 @@ static struct ChatCommand* Commands_FindMatch(const cc_string* cmdName) {
 		if (!String_CaselessStarts(&name, cmdName)) continue;
 
 		if (match) {
-			Chat_Add1("&e/client: Multiple commands found that start with: \"&f%s&e\".", cmdName);
+			Chat_Add1("&e/client: Varios comandos empiezan con: \"&f%s&e\".", cmdName);
 			return NULL;
 		}
 		match = cmd;
 	}
 
 	if (!match) {
-		Chat_Add1("&e/client: Unrecognised command: \"&f%s&e\".", cmdName);
-		Chat_AddRaw("&e/client: Type &a/client &efor a list of commands.");
+		Chat_Add1("&e/client: Comando desconocido: \"&f%s&e\".", cmdName);
+		Chat_AddRaw("&e/client: Escribe &a/client &epara ver los comandos.");
 	}
 	return match;
 }
@@ -72,7 +72,7 @@ static void Commands_PrintDefault(void) {
 	struct ChatCommand* cmd;
 	cc_string name;
 
-	Chat_AddRaw("&eList of client commands:");
+	Chat_AddRaw("&eLista de comandos del cliente:");
 	String_InitArray(str, strBuffer);
 
 	for (cmd = cmds_head; cmd; cmd = cmd->next) {
@@ -87,7 +87,7 @@ static void Commands_PrintDefault(void) {
 	}
 
 	if (str.length) { Chat_Add(&str); }
-	Chat_AddRaw("&eTo see help for a command, type /client help [cmd name]");
+	Chat_AddRaw("&ePara ver la ayuda de un comando: /client help [nombre]");
 }
 
 cc_bool Commands_Execute(const cc_string* input) {
@@ -125,7 +125,7 @@ cc_bool Commands_Execute(const cc_string* input) {
 	if (!cmd) return true;
 
 	if ((cmd->flags & COMMAND_FLAG_SINGLEPLAYER_ONLY) && !Server.IsSinglePlayer) {
-		Chat_Add1("&e/client: \"&f%s&e\" can only be used in singleplayer.", &name);
+		Chat_Add1("&e/client: \"&f%s&e\" solo se usa en un jugador.", &name);
 		return true;
 	}
 
@@ -161,8 +161,8 @@ static struct ChatCommand HelpCommand = {
 	"Help", HelpCommand_Execute,
 	COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client help [command name]",
-		"&eDisplays the help for the given command.",
+		"&a/client help [comando]",
+		"&eMuestra la ayuda del comando dado.",
 	}
 };
 
@@ -183,23 +183,23 @@ static struct ChatCommand GpuInfoCommand = {
 	COMMAND_FLAG_UNSPLIT_ARGS,
 	{
 		"&a/client gpuinfo",
-		"&eDisplays information about your GPU.",
+		"&eMuestra informacion de tu GPU.",
 	}
 };
 
 static void RenderTypeCommand_Execute(const cc_string* args, int argsCount) {
 	int flags;
 	if (!argsCount) {
-		Chat_AddRaw("&e/client: &cYou didn't specify a new render type."); return;
+		Chat_AddRaw("&e/client: &cNo indicaste un nuevo tipo de render."); return;
 	}
 
 	flags = EnvRenderer_CalcFlags(args);
 	if (flags >= 0) {
 		EnvRenderer_SetMode(flags);
 		Options_Set(OPT_RENDER_TYPE, args);
-		Chat_Add1("&e/client: &fRender type is now %s.", args);
+		Chat_Add1("&e/client: &fTipo de render ahora: %s.", args);
 	} else {
-		Chat_Add1("&e/client: &cUnrecognised render type &f\"%s\"&c.", args);
+		Chat_Add1("&e/client: &cTipo de render desconocido &f\"%s\"&c.", args);
 	}
 }
 
@@ -208,22 +208,22 @@ static struct ChatCommand RenderTypeCommand = {
 	COMMAND_FLAG_UNSPLIT_ARGS,
 	{
 		"&a/client rendertype [normal/legacy/fast]",
-		"&bnormal: &eDefault render mode, with all environmental effects enabled",
-		"&blegacy: &eSame as normal mode, &cbut is usually slightly slower",
-		"   &eIf you have issues with clouds and map edges disappearing randomly, use this mode",
-		"&bfast: &eSacrifices clouds, fog and overhead sky for faster performance",
+		"&bnormal: &eModo por defecto, con todos los efectos del entorno",
+		"&blegacy: &eIgual que normal, &cpero suele ser un poco mas lento",
+		"   &eUsalo si las nubes o bordes del mapa desaparecen al azar",
+		"&bfast: &eSin nubes, niebla ni cielo para ir mas rapido",
 	}
 };
 
 static void ResolutionCommand_Execute(const cc_string* args, int argsCount) {
 	int width, height;
 	if (argsCount < 2) {
-		Chat_Add4("&e/client: &fCurrent resolution is %i@%f2 x %i@%f2", 
+		Chat_Add4("&e/client: &fResolucion actual: %i@%f2 x %i@%f2", 
 				&Window_Main.Width, &DisplayInfo.ScaleX, &Window_Main.Height, &DisplayInfo.ScaleY);
 	} else if (!Convert_ParseInt(&args[0], &width) || !Convert_ParseInt(&args[1], &height)) {
-		Chat_AddRaw("&e/client: &cWidth and height must be integers.");
+		Chat_AddRaw("&e/client: &cAncho y alto deben ser enteros.");
 	} else if (width <= 0 || height <= 0) {
-		Chat_AddRaw("&e/client: &cWidth and height must be above 0.");
+		Chat_AddRaw("&e/client: &cAncho y alto deben ser mayores a 0.");
 	} else {
 		Window_SetSize(width, height);
 		/* Window_Create uses these, but scales by DPI. Hence DPI unscale them here. */
@@ -236,8 +236,8 @@ static struct ChatCommand ResolutionCommand = {
 	"Resolution", ResolutionCommand_Execute,
 	0,
 	{
-		"&a/client resolution [width] [height]",
-		"&ePrecisely sets the size of the rendered window.",
+		"&a/client resolution [ancho] [alto]",
+		"&eFija el tamano exacto de la ventana.",
 	}
 };
 
@@ -245,7 +245,7 @@ static void ModelCommand_Execute(const cc_string* args, int argsCount) {
 	if (argsCount) {
 		Entity_SetModel(&Entities.CurPlayer->Base, args);
 	} else {
-		Chat_AddRaw("&e/client model: &cYou didn't specify a model name.");
+		Chat_AddRaw("&e/client model: &cNo indicaste un nombre de modelo.");
 	}
 }
 
@@ -253,9 +253,9 @@ static struct ChatCommand ModelCommand = {
 	"Model", ModelCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY | COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client model [name]",
-		"&bnames: &echibi, chicken, creeper, human, pig, sheep",
-		"&e       skeleton, spider, zombie, sit, <numerical block id>",
+		"&a/client model [nombre]",
+		"&bnombres: &echibi, chicken, creeper, human, pig, sheep",
+		"&e       skeleton, spider, zombie, sit, <ID de bloque>",
 	}
 };
 
@@ -263,7 +263,7 @@ static void SkinCommand_Execute(const cc_string* args, int argsCount) {
 	if (argsCount) {
 		Entity_SetSkin(&Entities.CurPlayer->Base, args);
 	} else {
-		Chat_AddRaw("&e/client skin: &cYou didn't specify a skin name.");
+		Chat_AddRaw("&e/client skin: &cNo indicaste un nombre de skin.");
 	}
 }
 
@@ -271,16 +271,16 @@ static struct ChatCommand SkinCommand = {
 	"Skin", SkinCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY | COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client skin [name]",
-		"&eChanges to the skin to the given player",
+		"&a/client skin [nombre]",
+		"&eCambia a la skin del jugador dado",
 		"&a/client skin [url]",
-		"&eChanges skin to a URL linking directly to a .PNG",
+		"&eCambia la skin a una URL directa a un .PNG",
 	}
 };
 
 static void ClearDeniedCommand_Execute(const cc_string* args, int argsCount) {
 	int count = TextureUrls_ClearDenied();
-	Chat_Add1("Removed &e%i &fdenied texture pack URLs.", &count);
+	Chat_Add1("Se quitaron &e%i &fURLs de texturas denegadas.", &count);
 }
 
 static struct ChatCommand ClearDeniedCommand = {
@@ -288,16 +288,16 @@ static struct ChatCommand ClearDeniedCommand = {
 	COMMAND_FLAG_UNSPLIT_ARGS,
 	{
 		"&a/client cleardenied",
-		"&eClears the list of texture pack URLs you have denied",
+		"&eBorra la lista de URLs de texturas que denegaste",
 	}
 };
 
 static void MotdCommand_Execute(const cc_string* args, int argsCount) {
 	if (Server.IsSinglePlayer) {
-		Chat_AddRaw("&eThis command can only be used in multiplayer.");
+		Chat_AddRaw("&eEste comando solo se usa en multijugador.");
 		return;
 	}
-	Chat_Add1("&eName: &f%s", &Server.Name);
+	Chat_Add1("&eNombre: &f%s", &Server.Name);
 	Chat_Add1("&eMOTD: &f%s", &Server.MOTD);
 }
 
@@ -306,7 +306,7 @@ static struct ChatCommand MotdCommand = {
 	COMMAND_FLAG_UNSPLIT_ARGS,
 	{
 		"&a/client motd",
-		"&eDisplays the server's name and MOTD."
+		"&eMuestra el nombre y MOTD del servidor."
 	}
 };
 
@@ -321,25 +321,25 @@ static void PlaceCommand_Execute(const cc_string* args, int argsCount) {
 	IVec3 pos;
 	
 	if (argsCount == 2) {
-		Chat_AddRaw("&eToo few arguments.");
+		Chat_AddRaw("&eFaltan argumentos.");
 		return;
 	}
 	
 	block = !argsCount || argsCount == 3 ? Inventory_SelectedBlock : Block_Parse(&args[0]);
 	
 	if (block == -1) {
-		Chat_AddRaw("&eCould not parse block.");
+		Chat_AddRaw("&eNo se pudo leer el bloque.");
 		return;
 	}
 	if (block > Game_Version.MaxCoreBlock && !Block_IsCustomDefined(block)) {
-		Chat_Add1("&eThere is no block with id \"%i\".", &block); 
+		Chat_Add1("&eNo existe un bloque con ID \"%i\".", &block); 
 		return;
 	}
 	
 	if (argsCount > 2) {
 		off = argsCount == 4;
 		if (!Convert_ParseInt(&args[0 + off], &pos.x) || !Convert_ParseInt(&args[1 + off], &pos.y) || !Convert_ParseInt(&args[2 + off], &pos.z)) {
-			Chat_AddRaw("&eCould not parse coordinates.");
+			Chat_AddRaw("&eNo se pudieron leer las coordenadas.");
 			return;
 		}
 	} else {
@@ -347,24 +347,24 @@ static void PlaceCommand_Execute(const cc_string* args, int argsCount) {
 	}
 	
 	if (!World_Contains(pos.x, pos.y, pos.z)) {
-		Chat_AddRaw("&eCoordinates are outside the world boundaries.");
+		Chat_AddRaw("&eLas coordenadas estan fuera del mundo.");
 		return;
 	}
 	
 	Game_ChangeBlock(pos.x, pos.y, pos.z, block);
 	name = Block_UNSAFE_GetName(block);
-	Chat_Add4("&eSuccessfully placed %s block at (%i, %i, %i).", &name, &pos.x, &pos.y, &pos.z);
+	Chat_Add4("&eBloque %s colocado en (%i, %i, %i).", &name, &pos.x, &pos.y, &pos.z);
 }
 
 static struct ChatCommand PlaceCommand = {
 	"Place", PlaceCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY,
 	{
-		"&a/client place [block] [x y z]",
-		"&ePlaces block at [x y z].",
-		"&eIf no block is provided, held block is used.",
-		"&eIf no coordinates are provided, current",
-		"&e coordinates are used."
+		"&a/client place [bloque] [x y z]",
+		"&eColoca un bloque en [x y z].",
+		"&eSin bloque, usa el bloque en mano.",
+		"&eSin coordenadas, usa tus",
+		"&e coordenadas actuales."
 	}
 };
 
@@ -390,7 +390,7 @@ static void DrawOpCommand_Begin(void) {
 	cc_string msg; char msgBuffer[STRING_SIZE];
 	String_InitArray(msg, msgBuffer);
 
-	String_Format1(&msg, "&e%c: &fPlace or delete a block.", drawOp_name);
+	String_Format1(&msg, "&e%c: &fColoca o rompe un bloque.", drawOp_name);
 	Chat_AddOf(&msg, MSG_TYPE_CLIENTSTATUS_1);
 
 	Event_Register_(&UserEvents.BlockChanged, NULL, DrawOpCommand_BlockChanged);
@@ -418,7 +418,7 @@ static void DrawOpCommand_BlockChanged(void* obj, IVec3 coords, BlockID old, Blo
 		drawOp_mark1    = coords;
 		drawOp_hasMark1 = true;
 
-		String_Format4(&msg, "&e%c: &fMark 1 placed at (%i, %i, %i), place mark 2.", 
+		String_Format4(&msg, "&e%c: &fMarca 1 en (%i, %i, %i), pon la marca 2.", 
 						drawOp_name, &coords.x, &coords.y, &coords.z);
 		Chat_AddOf(&msg, MSG_TYPE_CLIENTSTATUS_1);
 	} else {
@@ -449,12 +449,12 @@ static int DrawOpCommand_ParseBlock(const cc_string* arg) {
 	int block = Block_Parse(arg);
 
 	if (block == -1) {
-		Chat_Add2("&e%c: &c\"%s\" is not a valid block name or id.", drawOp_name, arg); 
+		Chat_Add2("&e%c: &c\"%s\" no es un nombre o ID de bloque valido.", drawOp_name, arg); 
 		return -1;
 	}
 
 	if (block > Game_Version.MaxCoreBlock && !Block_IsCustomDefined(block)) {
-		Chat_Add2("&e%c: &cThere is no block with id \"%s\".", drawOp_name, arg); 
+		Chat_Add2("&e%c: &cNo existe un bloque con ID \"%s\".", drawOp_name, arg); 
 		return -1;
 	}
 	return block;
@@ -504,11 +504,11 @@ static struct ChatCommand CuboidCommand = {
 	"Cuboid", CuboidCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY | COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client cuboid [block] [persist]",
-		"&eFills the 3D rectangle between two points with [block].",
-		"&eIf no block is given, uses your currently held block.",
-		"&e  If persist is given and is \"yes\", then the command",
-		"&e  will repeatedly cuboid, without needing to be typed in again.",
+		"&a/client cuboid [bloque] [persist]",
+		"&eRellena el cubo entre dos puntos con [bloque].",
+		"&eSin bloque, usa el bloque en mano.",
+		"&e  Si persist es \"yes\", el comando",
+		"&e  se repite sin tener que escribirlo otra vez.",
 	}
 };
 
@@ -550,7 +550,7 @@ static void ReplaceCommand_Execute(const cc_string* args, int argsCount) {
 	replace_target = -1; /* Default to replacing with currently held block */
 
 	if (!value.length) {
-		Chat_AddRaw("&eReplace: &cAt least one argument is required"); return;
+		Chat_AddRaw("&eReplace: &cSe requiere al menos un argumento"); return;
 	}
 	count = String_UNSAFE_Split(&value, ' ', parts, 2);
 
@@ -569,11 +569,11 @@ static struct ChatCommand ReplaceCommand = {
 	"Replace", ReplaceCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY | COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client replace [source] [replacement] [persist]",
-		"&eReplaces all [source] blocks between two points with [replacement].",
-		"&eIf no [replacement] is given, replaces with your currently held block.",
-		"&e  If persist is given and is \"yes\", then the command",
-		"&e  will repeatedly replace, without needing to be typed in again.",
+		"&a/client replace [origen] [reemplazo] [persist]",
+		"&eReemplaza los bloques [origen] entre dos puntos por [reemplazo].",
+		"&eSin [reemplazo], usa el bloque en mano.",
+		"&e  Si persist es \"yes\", el comando",
+		"&e  se repite sin tener que escribirlo otra vez.",
 	}
 };
 
@@ -587,11 +587,11 @@ static void TeleportCommand_Execute(const cc_string* args, int argsCount) {
 	Vec3 v;
 
 	if (argsCount != 3) {
-		Chat_AddRaw("&e/client teleport: &cYou didn't specify X, Y and Z coordinates.");
+		Chat_AddRaw("&e/client teleport: &cNo indicaste las coordenadas X, Y y Z.");
 		return;
 	}
 	if (!Convert_ParseFloat(&args[0], &v.x) || !Convert_ParseFloat(&args[1], &v.y) || !Convert_ParseFloat(&args[2], &v.z)) {
-		Chat_AddRaw("&e/client teleport: &cCoordinates must be decimals");
+		Chat_AddRaw("&e/client teleport: &cLas coordenadas deben ser numeros");
 		return;
 	}
 
@@ -605,7 +605,7 @@ static struct ChatCommand TeleportCommand = {
 	COMMAND_FLAG_SINGLEPLAYER_ONLY,
 	{
 		"&a/client tp [x y z]",
-		"&eMoves you to the given coordinates.",
+		"&eTe mueve a las coordenadas dadas.",
 	}
 };
 
@@ -615,12 +615,12 @@ static struct ChatCommand TeleportCommand = {
 *#########################################################################################################################*/
 static cc_bool BlockEditCommand_GetInt(const cc_string* str, const char* name, int* value, int min, int max) {
 	if (!Convert_ParseInt(str, value)) {
-		Chat_Add1("&eBlockEdit: &e%c must be an integer", name);
+		Chat_Add1("&eBlockEdit: &e%c debe ser un entero", name);
 		return false;
 	}
 
 	if (*value < min || *value > max) {
-		Chat_Add3("&eBlockEdit: &e%c must be between %i and %i", name, &min, &max);
+		Chat_Add3("&eBlockEdit: &e%c debe estar entre %i y %i", name, &min, &max);
 		return false;
 	}
 	return true;
@@ -636,7 +636,7 @@ static cc_bool BlockEditCommand_GetCoords(const cc_string* str, Vec3* coords) {
 
 	int numParts = String_UNSAFE_Split(str, ' ', parts, 3);
 	if (numParts != 3) {
-		Chat_AddRaw("&eBlockEdit: &c3 values are required for a coordinate (X Y Z)");
+		Chat_AddRaw("&eBlockEdit: &cSe requieren 3 valores (X Y Z)");
 		return false;
 	}
 
@@ -661,7 +661,7 @@ static cc_bool BlockEditCommand_GetBool(const cc_string* str, const char* name, 
 		return true;
 	}
 
-	Chat_Add1("&eBlockEdit: &e%c must be either &ayes &eor &ano", name);
+	Chat_Add1("&eBlockEdit: &e%c debe ser &ayes &eo &ano", name);
 	return false;
 }
 
@@ -675,35 +675,35 @@ static void BlockEditCommand_Execute(const cc_string* args, int argsCount__) {
 	Vec3 coords;
 
 	if (String_CaselessEqualsConst(args, "properties")) {
-		Chat_AddRaw("&eEditable block properties:");
-		Chat_AddRaw("&a  name &e- Sets the name of the block");
-		Chat_AddRaw("&a  all &e- Sets textures on all six sides of the block");
-		Chat_AddRaw("&a  sides &e- Sets textures on four sides of the block");
-		Chat_AddRaw("&a  left/right/front/back/top/bottom &e- Sets one texture");
-		Chat_AddRaw("&a  collide &e- Sets collision mode of the block");
-		Chat_AddRaw("&a  drawmode &e- Sets draw mode of the block");
-		Chat_AddRaw("&a  min/max &e- Sets min/max corner coordinates of the block");
-		Chat_AddRaw("&eSee &a/client blockedit properties 2 &efor more properties");
+		Chat_AddRaw("&ePropiedades editables del bloque:");
+		Chat_AddRaw("&a  name &e- Cambia el nombre del bloque");
+		Chat_AddRaw("&a  all &e- Textura de los seis lados");
+		Chat_AddRaw("&a  sides &e- Textura de los cuatro lados");
+		Chat_AddRaw("&a  left/right/front/back/top/bottom &e- Textura de un lado");
+		Chat_AddRaw("&a  collide &e- Modo de colision del bloque");
+		Chat_AddRaw("&a  drawmode &e- Modo de dibujo del bloque");
+		Chat_AddRaw("&a  min/max &e- Esquinas min/max del bloque");
+		Chat_AddRaw("&eVer &a/client blockedit properties 2 &epara mas");
 		return;
 	}
 	if (String_CaselessEqualsConst(args, "properties 2")) {
-		Chat_AddRaw("&eEditable block properties (page 2):");
-		Chat_AddRaw("&a  walksound &e- Sets walk/step sound of the block");
-		Chat_AddRaw("&a  breaksound &e- Sets break sound of the block");
-		Chat_AddRaw("&a  fullbright &e- Sets whether the block is fully lit");
-		Chat_AddRaw("&a  blockslight &e- Sets whether the block stops light");
+		Chat_AddRaw("&ePropiedades editables (pag. 2):");
+		Chat_AddRaw("&a  walksound &e- Sonido al caminar sobre el bloque");
+		Chat_AddRaw("&a  breaksound &e- Sonido al romper el bloque");
+		Chat_AddRaw("&a  fullbright &e- Si el bloque brilla por completo");
+		Chat_AddRaw("&a  blockslight &e- Si el bloque bloquea la luz");
 		return;
 	}
 
 	argsCount = String_UNSAFE_Split(args, ' ', parts, 3);
 	if (argsCount < 3) {
-		Chat_AddRaw("&eBlockEdit: &eThree arguments required &e(See &a/client help blockedit&e)");
+		Chat_AddRaw("&eBlockEdit: &eSe requieren tres argumentos &e(Ver &a/client help blockedit&e)");
 		return;
 	}
 
 	block = Block_Parse(&parts[0]);
 	if (block == -1) {
-		Chat_Add1("&eBlockEdit: &c\"%s\" is not a valid block name or ID", &parts[0]);
+		Chat_Add1("&eBlockEdit: &c\"%s\" no es un nombre o ID de bloque valido", &parts[0]);
 		return;
 	}
 
@@ -747,11 +747,11 @@ static void BlockEditCommand_Execute(const cc_string* args, int argsCount__) {
 
 		Block_Tex(block, FACE_ZMAX) = v;
 	} else if (String_CaselessEqualsConst(prop, "collide")) {
-		if (!BlockEditCommand_GetInt(value, "Collide mode", &v, 0, COLLIDE_CLIMB)) return;
+		if (!BlockEditCommand_GetInt(value, "Modo de colision", &v, 0, COLLIDE_CLIMB)) return;
 
 		Blocks.Collide[block] = v;
 	} else if (String_CaselessEqualsConst(prop, "drawmode")) {
-		if (!BlockEditCommand_GetInt(value, "Draw mode", &v, 0, DRAW_SPRITE)) return;
+		if (!BlockEditCommand_GetInt(value, "Modo de dibujo", &v, 0, DRAW_SPRITE)) return;
 
 		Blocks.Draw[block] = v;
 	} else if (String_CaselessEqualsConst(prop, "min")) {
@@ -763,23 +763,23 @@ static void BlockEditCommand_Execute(const cc_string* args, int argsCount__) {
 
 		Blocks.MaxBB[block] = coords;
 	} else if (String_CaselessEqualsConst(prop, "walksound")) {
-		if (!BlockEditCommand_GetInt(value, "Sound", &v, 0, SOUND_COUNT - 1)) return;
+		if (!BlockEditCommand_GetInt(value, "Sonido", &v, 0, SOUND_COUNT - 1)) return;
 
 		Blocks.StepSounds[block] = v;
 	} else if (String_CaselessEqualsConst(prop, "breaksound")) {
-		if (!BlockEditCommand_GetInt(value, "Sound", &v, 0, SOUND_COUNT - 1)) return;
+		if (!BlockEditCommand_GetInt(value, "Sonido", &v, 0, SOUND_COUNT - 1)) return;
 
 		Blocks.DigSounds[block]  = v;
 	} else if (String_CaselessEqualsConst(prop, "fullbright")) {
-		if (!BlockEditCommand_GetBool(value, "Full brightness", &b))  return;
+		if (!BlockEditCommand_GetBool(value, "Brillo total", &b))  return;
 		//TODO: Fix this, brightness isn't just a bool anymore
 		Blocks.Brightness[block] = b;
 	} else if (String_CaselessEqualsConst(prop, "blockslight")) {
-		if (!BlockEditCommand_GetBool(value, "Blocks light", &b)) return;
+		if (!BlockEditCommand_GetBool(value, "Bloquea luz", &b)) return;
 
 		Blocks.BlocksLight[block] = b;
 	} else {
-		Chat_Add1("&eBlockEdit: &eUnknown property %s &e(See &a/client help blockedit&e)", prop);
+		Chat_Add1("&eBlockEdit: &eNo existe la propiedad %s &e(Ver &a/client help blockedit&e)", prop);
 		return;
 	}
 
@@ -790,10 +790,10 @@ static struct ChatCommand BlockEditCommand = {
 	"BlockEdit", BlockEditCommand_Execute,
 	COMMAND_FLAG_SINGLEPLAYER_ONLY | COMMAND_FLAG_UNSPLIT_ARGS,
 	{
-		"&a/client blockedit [block] [property] [value]",
-		"&eEdits the given property of the given block",
+		"&a/client blockedit [bloque] [propiedad] [valor]",
+		"&eEdita la propiedad dada del bloque dado",
 		"&a/client blockedit properties",
-		"&eLists the editable block properties",
+		"&eLista las propiedades editables del bloque",
 	}
 };
 

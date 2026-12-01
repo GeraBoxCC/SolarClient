@@ -217,7 +217,7 @@ cc_bool Atlas_TryChange(struct Bitmap* atlas) {
 
 	if (tileSize <= 0) {
 		Chat_AddRaw("&cNo se puede utilizar terrain.png del paquete de texturas.");
-		Chat_AddRaw("&c Debe tener 16 o más pixeles de ancho.");
+		Chat_AddRaw("&c Debe tener 16 o mas pixeles de ancho.");
 		return false;
 	}
 	if (atlas->height < tileSize) {
@@ -236,13 +236,13 @@ cc_bool Atlas_TryChange(struct Bitmap* atlas) {
 #ifndef CC_BUILD_TINYMEM
 	if (atlas->height < atlas->width) {
 		/* Probably wouldn't want to use these, but you still can technically */
-		Chat_AddRaw("&cLa altura de terrain.pnges menor que su ancho.");
-		Chat_AddRaw("&c Por tanto, algunas baldosas aparecerán completamente blancas.");
+		Chat_AddRaw("&cLa altura de terrain.png es menor que su ancho.");
+		Chat_AddRaw("&c Por tanto, algunas baldosas apareceran blancas.");
 	}
 #endif
 	if (atlas->width > Gfx.MaxTexWidth) {
 		/* Super HD textures probably won't work great on this GPU */
-		Chat_AddRaw("&cYou may experience significantly reduced performance.");
+		Chat_AddRaw("&cPuede que tengas mucho menos rendimiento.");
 		Chat_Add4("&c La imagen terreno.png mide (%i,%i), tu GPU soporta solo (%i,%i).", 
 			&atlas->width, &atlas->height, &Gfx.MaxTexWidth, &Gfx.MaxTexHeight);
 	}
@@ -741,7 +741,7 @@ static void TerrainPngProcess(struct Stream* stream, const cc_string* name) {
 	cc_result res = Png_Decode(&bmp, stream);
 
 	if (res) {
-		Logger_SysWarn2(res, "decoding", name);
+		Logger_SysWarn2(res, "Decodificando", name);
 	} else if (!Atlas_TryChange(&bmp)) {
 		Mem_Free(bmp.scan0);
 	}

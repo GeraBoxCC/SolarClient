@@ -844,7 +844,7 @@ cc_bool Updater_Supported = true;
 
 #if defined _M_IX86
 const struct UpdaterInfo Updater_Info = {
-	"&eDirect3D 9 is recommended", 2,
+	"&eSe recomienda Direct3D 9", 2,
 	{
 		{ "Direct3D9", "ClassiCube.exe" },
 		{ "OpenGL",    "ClassiCube.opengl.exe" }
@@ -852,7 +852,7 @@ const struct UpdaterInfo Updater_Info = {
 };
 #elif defined _M_X64
 const struct UpdaterInfo Updater_Info = {
-	"&eDirect3D 9 is recommended", 2,
+	"&eSe recomienda Direct3D 9", 2,
 	{
 		{ "Direct3D9", "ClassiCube.64.exe" },
 		{ "OpenGL",    "ClassiCube.64-opengl.exe" }
@@ -863,7 +863,7 @@ const struct UpdaterInfo Updater_Info = { "", 1, { { "Direct3D11", "cc-arm64-d3d
 #elif defined _M_ARM
 const struct UpdaterInfo Updater_Info = { "", 1, { { "Direct3D11", "cc-arm32-d3d11.exe" } } };
 #else
-const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 #endif
 
 cc_bool Updater_Clean(void) {
@@ -875,10 +875,10 @@ cc_result Updater_Start(const char** action) {
 	cc_result res;
 	int len;
 
-	*action = "Getting executable path";
+	*action = "Obteniendo ruta del ejecutable";
 	if ((res = Process_RawGetExePath(&path, &len))) return res;
 
-	*action = "Moving executable to CC_prev.exe"; 
+	*action = "Moviendo ejecutable a CC_prev.exe"; 
 	if (!path.uni[0]) return ERR_NOT_SUPPORTED; /* MoveFileA returns ERROR_ACCESS_DENIED on Win 9x anyways */
 	if (!MoveFileExW(path.uni, UPDATE_TMP, MOVEFILE_REPLACE_EXISTING)) return GetLastError();
 
@@ -1048,7 +1048,7 @@ void Platform_Init(void) {
 	Winsock_LoadDynamicFuncs();
 
 	res = _WSAStartup(MAKEWORD(2, 2), &wsaData);
-	if (res) Logger_SysWarn(res, "starting WSA");
+	if (res) Logger_SysWarn(res, "Iniciando WSA");
 }
 
 void Platform_Free(void) {

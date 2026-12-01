@@ -1552,7 +1552,7 @@ const struct MenuInputVTABLE IntInput_VTABLE = {
 };
 
 static void Seed_Range(struct MenuInputDesc* d, cc_string* range) {
-	String_AppendConst(range, "&7(an integer)");
+	String_AppendConst(range, "&7(un entero)");
 }
 
 const struct MenuInputVTABLE SeedInput_VTABLE = {
@@ -1589,7 +1589,7 @@ const struct MenuInputVTABLE FloatInput_VTABLE = {
 };
 
 static void Path_Range(struct MenuInputDesc* d, cc_string* range) {
-	String_AppendConst(range, "&7(Enter name)");
+	String_AppendConst(range, "&7(Ingresa nombre)");
 }
 
 static cc_bool Path_ValidChar(struct MenuInputDesc* d, char c) {
@@ -1604,7 +1604,7 @@ const struct MenuInputVTABLE PathInput_VTABLE = {
 };
 
 static void String_Range(struct MenuInputDesc* d, cc_string* range) {
-	String_AppendConst(range, "&7(Enter text)");
+	String_AppendConst(range, "&7(Ingresa texto)");
 }
 
 static cc_bool String_ValidChar(struct MenuInputDesc* d, char c) {
@@ -2006,7 +2006,7 @@ static void ChatInputWidget_TabKey(struct InputWidget* w) {
 		InputWidget_AppendText(w, &name);
 	} else if (numMatches > 1) {
 		String_InitArray(str, strBuffer);
-		String_Format1(&str, "&e%i matching names: ", &numMatches);
+		String_Format1(&str, "&e%i nombres coinciden: ", &numMatches);
 
 		for (i = 0; i < numMatches; i++) {
 			name = TabList_UNSAFE_GetPlayer(matches[i]);
@@ -2593,14 +2593,14 @@ static void SpecialInputTab_Init(struct SpecialInputTab* tab, STRING_REF cc_stri
 }
 
 static void SpecialInputWidget_InitTabs(struct SpecialInputWidget* w) {
-	static cc_string title_cols = String_FromConst("Colours");
-	static cc_string title_math = String_FromConst("Math");
+	static cc_string title_cols = String_FromConst("Colores");
+	static cc_string title_math = String_FromConst("Mate");
 	static cc_string tab_math   = String_FromConst("\x9F\xAB\xAC\xE0\xE1\xE2\xE3\xE4\xE5\xE6\xE7\xE8\xE9\xEA\xEB\xEC\xED\xEE\xEF\xF0\xF1\xF2\xF3\xF4\xF5\xF6\xF7\xF8\xFB\xFC\xFD");
-	static cc_string title_line = String_FromConst("Line/Box");
+	static cc_string title_line = String_FromConst("Lineas");
 	static cc_string tab_line   = String_FromConst("\xB0\xB1\xB2\xB3\xB4\xB5\xB6\xB7\xB8\xB9\xBA\xBB\xBC\xBD\xBE\xBF\xC0\xC1\xC2\xC3\xC4\xC5\xC6\xC7\xC8\xC9\xCA\xCB\xCC\xCD\xCE\xCF\xD0\xD1\xD2\xD3\xD4\xD5\xD6\xD7\xD8\xD9\xDA\xDB\xDC\xDD\xDE\xDF\xFE");
-	static cc_string title_letters = String_FromConst("Letters");
+	static cc_string title_letters = String_FromConst("Letras");
 	static cc_string tab_letters   = String_FromConst("\x80\x81\x82\x83\x84\x85\x86\x87\x88\x89\x8A\x8B\x8C\x8D\x8E\x8F\x90\x91\x92\x93\x94\x95\x96\x97\x98\x99\x9A\xA0\xA1\xA2\xA3\xA4\xA5");
-	static cc_string title_other = String_FromConst("Other");
+	static cc_string title_other = String_FromConst("Otros");
 	static cc_string tab_other   = String_FromConst("\x01\x02\x03\x04\x05\x06\x07\x08\x09\x0A\x0B\x0C\x0D\x0E\x0F\x10\x11\x12\x13\x14\x15\x16\x17\x18\x19\x1A\x1B\x1C\x1D\x1E\x1F\x7F\x9B\x9C\x9D\x9E\xA6\xA7\xA8\xA9\xAA\xAD\xAE\xAF\xF9\xFA");
 
 	SpecialInputWidget_UpdateColString(w);

@@ -65,11 +65,11 @@ void Launcher_FormatHttpError(struct HttpRequest* req, const char* action, cc_st
 	if (res) {
 		/* Non HTTP error - this is not good */
 		Http_LogError(action, req);
-		String_Format2(dst, "&cError %e when %c", &res, action);
+		String_Format2(dst, "&cError %e - %c", &res, action);
 	} else if (status != 200) {
-		String_Format2(dst, "&c%i error when %c", &status, action);
+		String_Format2(dst, "&cError %i - %c", &status, action);
 	} else {
-		String_Format1(dst, "&cEmpty response when %c", action);
+		String_Format1(dst, "&cRespuesta vacia - %c", action);
 	}
 }
 
@@ -115,7 +115,7 @@ cc_bool Launcher_StartGame(const cc_string* user, const cc_string* mppass, const
 #endif
 
 	res = Process_StartGame2(args, numArgs);
-	if (res) { Logger_SysWarn(res, "starting game"); return false; }
+	if (res) { Logger_SysWarn(res, "Iniciando juego"); return false; }
 
 	Launcher_ShouldStop = Platform_IsSingleProcess() || Options_GetBool(LOPT_AUTO_CLOSE, false);
 
@@ -170,7 +170,7 @@ cc_bool Launcher_ConnectToServer(const cc_string* hash, Launcher_WebErrorCallbac
 		StartFromInfo(&FetchServerTask.server);
 		return true;
 	} else if (FetchServerTask.Base.success) {
-		Window_ShowDialog("Failed to connect", "No server has that hash");
+		Window_ShowDialog("Error al conectar", "Ningun servidor tiene ese hash");
 	}
 	return false;
 }
@@ -446,7 +446,7 @@ static cc_result Launcher_ProcessZipEntry(const cc_string* path, struct Stream* 
 		res = Png_Decode(&bmp, data);
 
 		if (res) {
-			Logger_SysWarn(res, "decoding default.png"); return res;
+			Logger_SysWarn(res, "Decodificando default.png"); return res;
 		} else if (Font_SetBitmapAtlas(&bmp)) {
 			useBitmappedFont = !Options_GetBool(OPT_USE_CHAT_FONT, false);
 			hasBitmappedFont = true;
@@ -458,7 +458,7 @@ static cc_result Launcher_ProcessZipEntry(const cc_string* path, struct Stream* 
 		res = Png_Decode(&bmp, data);
 
 		if (res) {
-			Logger_SysWarn(res, "decoding terrain.png"); return res;
+			Logger_SysWarn(res, "Decodificando terrain.png"); return res;
 		} else {
 			ExtractTerrainTiles(&bmp);
 			Mem_Free(bmp.scan0);
@@ -477,12 +477,12 @@ static cc_result ExtractTexturePack(const cc_string* path) {
 	res = Stream_OpenPath(&stream, &raw_path);
 
 	if (ReturnCode_IsNotFound(res)) return res;
-	if (res) { Logger_SysWarn(res, "opening texture pack"); return res; }
+	if (res) { Logger_SysWarn(res, "Abriendo paquete de texturas"); return res; }
 
 	res = Zip_Extract(&stream, 
 			Launcher_SelectZipEntry, Launcher_ProcessZipEntry,
 			entries, Array_Elems(entries));
-	if (res) { Logger_SysWarn(res, "extracting texture pack"); }
+	if (res) { Logger_SysWarn(res, "Extrayendo paquete de texturas"); }
 	/* No point logging error for closing readonly file */
 	(void)stream.Close(&stream);
 	return res;

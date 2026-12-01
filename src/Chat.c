@@ -64,7 +64,7 @@ static void CloseLogFile(void) {
 	if (!logStream.meta.file) return;
 
 	res = logStream.Close(&logStream);
-	if (res) { Logger_SysWarn2(res, "closing", &logPath); }
+	if (res) { Logger_SysWarn2(res, "Cerrando", &logPath); }
 }
 
 /* Whether the given character is an allowed in a log filename */
@@ -93,7 +93,7 @@ void Chat_SetLogName(const cc_string* name) {
 void Chat_DisableLogging(void) {
 	Chat_Logging = false;
 	lastLogYear  = -321;
-	Chat_AddRaw("&cDisabling chat logging");
+	Chat_AddRaw("&cDesactivando registro del chat");
 	CloseLogFile();
 }
 
@@ -117,7 +117,7 @@ static cc_bool CreateLogsDirectory(void) {
 	if (!res || res == ReturnCode_DirectoryExists) return true;
 
 	Chat_DisableLogging();
-	Logger_IOWarn2(res, "creating directory", &raw_dir); 
+	Logger_IOWarn2(res, "Creando carpeta", &raw_dir); 
 	return false;
 }
 
@@ -143,7 +143,7 @@ static void OpenChatLog(struct cc_datetime* now) {
 
 		if (res && res != ReturnCode_FileShareViolation) {
 			Chat_DisableLogging();
-			Logger_IOWarn2(res, "appending to", &raw_path);
+			Logger_IOWarn2(res, "Anadiendo a", &raw_path);
 			return;
 		}
 
@@ -152,7 +152,7 @@ static void OpenChatLog(struct cc_datetime* now) {
 	}
 
 	Chat_DisableLogging();
-	Chat_Add1("&cFailed to open a chat log file after %i tries, giving up", &i);	
+	Chat_Add1("&cNo se pudo abrir el registro del chat tras %i intentos", &i);	
 }
 
 static void AppendChatLog(const cc_string* text) {
@@ -179,7 +179,7 @@ static void AppendChatLog(const cc_string* text) {
 	res = Stream_WriteLine(&logStream, &str);
 	if (!res) return;
 	Chat_DisableLogging();
-	Logger_SysWarn2(res, "writing to", &logPath);
+	Logger_SysWarn2(res, "Escribiendo en", &logPath);
 }
 
 void Chat_Add1(const char* format, const void* a1) {
@@ -214,7 +214,7 @@ void Chat_AddOf(const cc_string* text, int msgType) {
 		/*  overflows and earlier chat messages start wrongly appearing instead */
 		if (Chat_Log.totalLength > 8388000) {
 			ClearChatLogs();
-			Chat_AddRaw("&cChat log cleared as it hit 8.3 million character limit");
+			Chat_AddRaw("&cRegistro del chat borrado (limite de 8.3 millones de caracteres)");
 		}
 
 		/* StringsBuffer_Add will abort game if try to add string > 511 characters */

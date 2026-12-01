@@ -164,7 +164,7 @@ void LScreen_AddWidget(void* screen, void* widget) {
 	struct LWidget* w = (struct LWidget*)widget;
 
 	if (s->numWidgets >= s->maxWidgets)
-		Process_Abort("Can't add anymore widgets to this LScreen");
+		Process_Abort("No se pueden agregar mas widgets a este LScreen");
 	s->widgets[s->numWidgets++] = w;
 }
 
@@ -673,14 +673,14 @@ static void SplitScreen_Players4(void* w) { SplitScreen_Start(4); }
 static void SplitScreen_Activated(struct LScreen* s_) {
 	struct SplitScreen* s = (struct SplitScreen*)s_;
 
-	LButton_Add(s, &s->btnPlayers[0], 300, 35, "2 player splitscreen", 
+	LButton_Add(s, &s->btnPlayers[0], 300, 35, "2 jugadores", 
 				SplitScreen_Players2, sps_btnPlayers2);
-	LButton_Add(s, &s->btnPlayers[1], 300, 35, "3 player splitscreen", 
+	LButton_Add(s, &s->btnPlayers[1], 300, 35, "3 jugadores", 
 				SplitScreen_Players3, sps_btnPlayers3);
-	LButton_Add(s, &s->btnPlayers[2], 300, 35, "4 player splitscreen", 
+	LButton_Add(s, &s->btnPlayers[2], 300, 35, "4 jugadores", 
 				SplitScreen_Players4, sps_btnPlayers4);
 
-	LButton_Add(s, &s->btnBack, 100, 35, "Back", 
+	LButton_Add(s, &s->btnBack, 100, 35, "Volver", 
 				SwitchToMain, sps_btnBack);
 }
 
@@ -692,7 +692,7 @@ void SplitScreen_SetActive(void) {
 	s->maxWidgets = Array_Elems(split_widgets);
 
 	s->Activated     = SplitScreen_Activated;
-	s->title         = "Splitscreen mode";
+	s->title         = "Pantalla dividida";
 
 	Launcher_SetScreen((struct LScreen*)s);
 }
@@ -836,7 +836,7 @@ static void MainScreen_ApplyUpdateLabel(struct MainScreen* s) {
 		latest  = MainScreen_GetVersion(&CheckUpdateTask.latestRelease);
 		current = MainScreen_GetVersion(&currentStr);
 #ifdef CC_BUILD_FLATPAK
-		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aUpdate available" : "&eUp to date");
+		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aActualiza!" : "&eAl dia");
 #else
 		LLabel_SetConst(&s->lblUpdate, latest > current ? "&aActualiza!" : "&eAl dia");
 #endif
@@ -872,7 +872,7 @@ static void MainScreen_Activated(struct LScreen* s_) {
 	LButton_Add(s, &s->btnSPlayer, 200, 35, "Jugar solo",
 				MainScreen_Singleplayer, main_btnSPlayer);
 #ifdef CC_BUILD_SPLITSCREEN
-	LButton_Add(s, &s->btnSplit,   200, 35, "Splitscreen (WIP)", 
+	LButton_Add(s, &s->btnSplit,   200, 35, "Pant. dividida", 
 				SwitchToSplitScreen,     main_btnSplit);
 #endif
 
@@ -977,7 +977,7 @@ static void MainScreen_TickSignIn(struct MainScreen* s) {
 }
 
 static void MainScreen_ServersError(struct HttpRequest* req) {
-	MainScreen_Error(req, "Reintentanto lista de servidores");
+	MainScreen_Error(req, "Reintentando lista de servidores");
 }
 
 static void MainScreen_FetchServerError(struct HttpRequest* req) {
@@ -1479,7 +1479,7 @@ static void SettingsScreen_DPIScaling(struct LCheckbox* w) {
 	Options_SetBool(OPT_DPI_SCALING, w->value);
 	Window_ShowDialog("Reinicio requerido", "Necesitas reiniciar el cliente para aplicar los cambios");
 #else
-	Window_ShowDialog("Restart required", "Display scaling is currently only supported on Windows");
+	Window_ShowDialog("Reinicio requerido", "El escalado de pantalla solo funciona en Windows por ahora");
 #endif
 }
 
@@ -1496,14 +1496,14 @@ static void SettingsScreen_AddWidgets(struct SettingsScreen* s) {
 	}
 
 #if defined CC_BUILD_MOBILE
-	LCheckbox_Add(s, &s->cbExtra, "Force landscape", 
+	LCheckbox_Add(s, &s->cbExtra, "Forzar horizontal", 
 				SettingsScreen_LockOrientation, set_cbExtra);
 #else
 	LCheckbox_Add(s, &s->cbExtra, "Cerrar launcher al jugar", 
 				SettingsScreen_AutoClose,       set_cbExtra);
 #endif
 
-	LCheckbox_Add(s, &s->cbEmpty, "Mostrar servidores vacíos", 
+	LCheckbox_Add(s, &s->cbEmpty, "Mostrar servidores vacios", 
 				SettingsScreen_ShowEmpty,  set_cbEmpty);
 	LCheckbox_Add(s, &s->cbScale, "Usar escalado de pantalla", 
 				SettingsScreen_DPIScaling, set_cbScale);
@@ -1584,7 +1584,7 @@ static void ThemesScreen_Activated(struct LScreen* s_) {
 				ThemesScreen_Classic, the_btnClassic);
 	LButton_Add(s, &s->btnNordic,  200, 35, "Nordic",  
 				ThemesScreen_Nordic,  the_btnNordic);
-	LButton_Add(s, &s->btnCustom,  200, 35, "Custom",  
+	LButton_Add(s, &s->btnCustom,  200, 35, "Personal",  
 				SwitchToColours,      the_btnCustom);
 	LButton_Add(s, &s->btnBack,     80, 35, "Volver",    
 				SwitchToSettings,     the_btnBack);
@@ -1776,10 +1776,10 @@ static void UpdatesScreen_AddWidgets(struct UpdatesScreen* s) {
 
 	LLine_Add(s,   &s->seps[0],   320,                   upd_seps0);
 	LLine_Add(s,   &s->seps[1],   320,                   upd_seps1);
-	LLabel_Add(s,  &s->lblYour, "Tu compilacion: (unknown)", upd_lblYour);
+	LLabel_Add(s,  &s->lblYour, "Tu compilacion: (desconocido)", upd_lblYour);
 
-	LLabel_Add(s,  &s->lblRel, "Ultima compilacion: Checking..",   upd_lblRel);
-	LLabel_Add(s,  &s->lblDev, "Ultima compilacion dev: Checking..", upd_lblDev);
+	LLabel_Add(s,  &s->lblRel, "Ultima compilacion: Revisando..",   upd_lblRel);
+	LLabel_Add(s,  &s->lblDev, "Ultima compilacion dev: Revisando..", upd_lblDev);
 	LLabel_Add(s,  &s->lblStatus, "",              upd_lblStatus);
 	LLabel_Add(s,  &s->lblInfo, Updater_Info.info, upd_lblInfo);
 	LButton_Add(s, &s->btnBack, 80, 35, "Volver", 
@@ -1814,8 +1814,8 @@ static void UpdatesScreen_Activated(struct LScreen* s_) {
 	s->pendingFetch = false;
 
 	res = Updater_GetBuildTime(&buildTime);
-	if (res) { Logger_SysWarn(res, "getting build time"); return; }
-	UpdatesScreen_Format(&s->lblYour, "Your build: ", buildTime);
+	if (res) { Logger_SysWarn(res, "Obteniendo fecha de compilacion"); return; }
+	UpdatesScreen_Format(&s->lblYour, "Tu compilacion: ", buildTime);
 }
 
 static void UpdatesScreen_Tick(struct LScreen* s_) {
@@ -1845,7 +1845,7 @@ void UpdatesScreen_SetActive(void) {
 	s->Activated      = UpdatesScreen_Activated;
 	s->Tick           = UpdatesScreen_Tick;
 	s->Deactivated    = UpdatesScreen_Deactivated;
-	s->title          = "&eActualizar";
+	s->title          = "Actualizar";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);

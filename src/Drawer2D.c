@@ -103,15 +103,15 @@ static void FreeFontBitmap(void) {
 cc_bool Font_SetBitmapAtlas(struct Bitmap* bmp) {
 	/* If not all of these cases are accounted for, end up overwriting memory after tileWidths */
 	if (bmp->width != bmp->height) {
-		static const cc_string msg = String_FromConst("&cWidth of default.png must equal its height");
+		static const cc_string msg = String_FromConst("&cEl ancho de default.png debe ser igual a su alto");
 		Logger_WarnFunc(&msg);
 		return false;
 	} else if (bmp->width < 16) {
-		static const cc_string msg = String_FromConst("&cdefault.png must be at least 16 pixels wide");
+		static const cc_string msg = String_FromConst("&cdefault.png debe medir al menos 16 pixeles de ancho");
 		Logger_WarnFunc(&msg);
 		return false;
 	} else if (!Math_IsPowOf2(bmp->width)) {
-		static const cc_string msg = String_FromConst("&cWidth of default.png must be a power of two");
+		static const cc_string msg = String_FromConst("&cEl ancho de default.png debe ser potencia de dos");
 		Logger_WarnFunc(&msg);
 		return false;
 	}
@@ -661,7 +661,7 @@ static void DefaultPngProcess(struct Stream* stream, const cc_string* name) {
 	cc_result res;
 
 	if ((res = Png_Decode(&bmp, stream))) {
-		Logger_SysWarn2(res, "decoding", name);
+		Logger_SysWarn2(res, "Decodificando", name);
 	} else if (Font_SetBitmapAtlas(&bmp)) {
 		Event_RaiseVoid(&ChatEvents.FontChanged);
 	} else {

@@ -120,7 +120,7 @@ static void LBackend_ScaleFlag(struct Bitmap* bmp) {
 	scaled.scan0  = (BitmapCol*)Mem_TryAlloc(width * height, BITMAPCOLOR_SIZE);
 
 	if (!scaled.scan0) {
-		Logger_SysWarn(ERR_OUT_OF_MEMORY, "resizing flags bitmap"); return;
+		Logger_SysWarn(ERR_OUT_OF_MEMORY, "Cambiando tamano de banderas"); return;
 	}
 
 	Bitmap_Scale(&scaled, bmp, 0, 0, bmp->width, bmp->height);
@@ -134,7 +134,7 @@ void LBackend_DecodeFlag(struct Flag* flag, cc_uint8* data, cc_uint32 len) {
 
 	Stream_ReadonlyMemory(&s, data, len);
 	res = Png_Decode(&flag->bmp, &s);
-	if (res) Logger_SysWarn(res, "decoding flag");
+	if (res) Logger_SysWarn(res, "Decodificando bandera");
 	flag->meta = NULL;
 
 	LBackend_ScaleFlag(&flag->bmp);

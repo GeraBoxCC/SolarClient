@@ -55,53 +55,53 @@ Logger_DoWarn Logger_WarnFunc  = Logger_DialogWarn;
 /* Returns a description for some ClassiCube specific error codes */
 static const char* GetCCErrorDesc(cc_result res) {
 	switch (res) {
-	case ERR_END_OF_STREAM:    return "End of stream";
-	case ERR_NOT_SUPPORTED:    return "Operation not supported";
-	case ERR_INVALID_ARGUMENT: return "Invalid argument";
-	case ERR_OUT_OF_MEMORY:    return "Out of memory";
+	case ERR_END_OF_STREAM:    return "Fin del flujo";
+	case ERR_NOT_SUPPORTED:    return "Operacion no soportada";
+	case ERR_INVALID_ARGUMENT: return "Argumento invalido";
+	case ERR_OUT_OF_MEMORY:    return "Sin memoria";
 
-	case OGG_ERR_INVALID_SIG:  return "Only OGG music files supported";
-	case OGG_ERR_VERSION:      return "Invalid OGG format version";
-	case AUDIO_ERR_MP3_SIG:    return "MP3 audio files are not supported";
+	case OGG_ERR_INVALID_SIG:  return "Solo se soporta musica OGG";
+	case OGG_ERR_VERSION:      return "Version de formato OGG invalida";
+	case AUDIO_ERR_MP3_SIG:    return "Los archivos MP3 no estan soportados";
 
-	case WAV_ERR_STREAM_HDR:  return "Only WAV sound files supported";
-	case WAV_ERR_STREAM_TYPE: return "Invalid WAV type";
-	case WAV_ERR_DATA_TYPE:   return "Unsupported WAV audio format";
+	case WAV_ERR_STREAM_HDR:  return "Solo se soportan sonidos WAV";
+	case WAV_ERR_STREAM_TYPE: return "Tipo de WAV invalido";
+	case WAV_ERR_DATA_TYPE:   return "Formato de audio WAV no soportado";
 
-	case ZIP_ERR_TOO_MANY_ENTRIES: return "Cannot load .zip files with over 1024 entries";
+	case ZIP_ERR_TOO_MANY_ENTRIES: return "No se pueden cargar .zip con mas de 1024 entradas";
 
-	case PNG_ERR_INVALID_SIG:      return "Only PNG images supported";
-	case PNG_ERR_INVALID_HDR_SIZE: return "Invalid PNG header size";
-	case PNG_ERR_TOO_WIDE:         return "Image too wide (>32768 pixels)";
-	case PNG_ERR_TOO_TALL:         return "Image too tall (>32768 pixels)";
-	case PNG_ERR_INTERLACED:       return "Interlaced PNGs unsupported";
-	case PNG_ERR_REACHED_IEND:     return "Incomplete PNG image data";
-	case PNG_ERR_NO_DATA:          return "No pixels in image";
-	case PNG_ERR_INVALID_SCANLINE: return "Invalid PNG scanline type";
-	case PNG_ERR_16BITSAMPLES:     return "16 bps PNGs unsupported";
-	case PNG_ERR_TOO_SMALL:        return "Image <= 0 pixels in size";
-	case PNG_ERR_MULTI_HDRS:       return "Image has more than one header";
+	case PNG_ERR_INVALID_SIG:      return "Solo se soportan imagenes PNG";
+	case PNG_ERR_INVALID_HDR_SIZE: return "Tamano de cabecera PNG invalido";
+	case PNG_ERR_TOO_WIDE:         return "Imagen muy ancha (>32768 pixeles)";
+	case PNG_ERR_TOO_TALL:         return "Imagen muy alta (>32768 pixeles)";
+	case PNG_ERR_INTERLACED:       return "PNG entrelazados no soportados";
+	case PNG_ERR_REACHED_IEND:     return "Datos de imagen PNG incompletos";
+	case PNG_ERR_NO_DATA:          return "La imagen no tiene pixeles";
+	case PNG_ERR_INVALID_SCANLINE: return "Tipo de scanline PNG invalido";
+	case PNG_ERR_16BITSAMPLES:     return "PNG de 16 bps no soportados";
+	case PNG_ERR_TOO_SMALL:        return "Imagen de 0 pixeles o menos";
+	case PNG_ERR_MULTI_HDRS:       return "La imagen tiene mas de una cabecera";
 
-	case NBT_ERR_UNKNOWN:   return "Unknown NBT tag type";
-	case CW_ERR_ROOT_TAG:   return "Invalid root NBT tag";
-	case CW_ERR_STRING_LEN: return "NBT string too long";
+	case NBT_ERR_UNKNOWN:   return "Tipo de tag NBT desconocido";
+	case CW_ERR_ROOT_TAG:   return "Tag NBT raiz invalido";
+	case CW_ERR_STRING_LEN: return "Texto NBT muy largo";
 
-	case ERR_DOWNLOAD_INVALID: return "Website denied download or doesn't exist";
-	case ERR_NO_AUDIO_OUTPUT:  return "No audio output devices plugged in";
-	case ERR_INVALID_DATA_URL: return "Cannot download from invalid URL";
-	case ERR_INVALID_OPEN_URL: return "Cannot navigate to invalid URL";
+	case ERR_DOWNLOAD_INVALID: return "El sitio nego la descarga o no existe";
+	case ERR_NO_AUDIO_OUTPUT:  return "No hay dispositivos de audio conectados";
+	case ERR_INVALID_DATA_URL: return "No se puede descargar de una URL invalida";
+	case ERR_INVALID_OPEN_URL: return "No se puede abrir una URL invalida";
 
-	case NBT_ERR_EXPECTED_I8:  return "Expected Int8 NBT tag";
-	case NBT_ERR_EXPECTED_I16: return "Expected Int16 NBT tag";
-	case NBT_ERR_EXPECTED_I32: return "Expected Int32 NBT tag";
-	case NBT_ERR_EXPECTED_F32: return "Expected Float32 NBT tag";
-	case NBT_ERR_EXPECTED_STR: return "Expected String NBT tag";
-	case NBT_ERR_EXPECTED_ARR: return "Expected ByteArray NBT tag";
-	case NBT_ERR_ARR_TOO_SMALL:return "ByteArray NBT tag too small";
+	case NBT_ERR_EXPECTED_I8:  return "Se esperaba tag NBT Int8";
+	case NBT_ERR_EXPECTED_I16: return "Se esperaba tag NBT Int16";
+	case NBT_ERR_EXPECTED_I32: return "Se esperaba tag NBT Int32";
+	case NBT_ERR_EXPECTED_F32: return "Se esperaba tag NBT Float32";
+	case NBT_ERR_EXPECTED_STR: return "Se esperaba tag NBT String";
+	case NBT_ERR_EXPECTED_ARR: return "Se esperaba tag NBT ByteArray";
+	case NBT_ERR_ARR_TOO_SMALL:return "Tag NBT ByteArray muy chico";
 
-	case HTTP_ERR_NO_SSL:       return "HTTPS URLs are not currently supported";
-	case SOCK_ERR_UNKNOWN_HOST: return "Host could not be resolved to an IP address";
-	case ERR_NO_NETWORKING:     return "No working network access";
+	case HTTP_ERR_NO_SSL:       return "Las URLs HTTPS no estan soportadas";
+	case SOCK_ERR_UNKNOWN_HOST: return "No se pudo resolver el host a una IP";
+	case ERR_NO_NETWORKING:     return "No hay acceso a la red";
 	}
 	return NULL;
 }
@@ -114,19 +114,19 @@ static void AppendErrorDesc(cc_string* msg, cc_result res, Logger_DescribeError 
 
 	cc_err = GetCCErrorDesc(res);
 	if (cc_err) {
-		String_Format1(msg, "\n  Error meaning: %c", cc_err);
+		String_Format1(msg, "\n  Significado: %c", cc_err);
 	} else if (describeErr(res, &err)) {
-		String_Format1(msg, "\n  Error meaning: %s", &err);
+		String_Format1(msg, "\n  Significado: %s", &err);
 	}
 }
 
 void Logger_FormatWarn(cc_string* msg, cc_result res, const char* action, Logger_DescribeError describeErr) {
-	String_Format2(msg, "Error %e when %c", &res, action);
+	String_Format2(msg, "Error %e: %c", &res, action);
 	AppendErrorDesc(msg, res, describeErr);
 }
 
 void Logger_FormatWarn2(cc_string* msg, cc_result res, const char* action, const cc_string* path, Logger_DescribeError describeErr) {
-	String_Format3(msg, "Error %e when %c '%s'", &res, action, path);
+	String_Format3(msg, "Error %e: %c '%s'", &res, action, path);
 	AppendErrorDesc(msg, res, describeErr);
 }
 
@@ -757,8 +757,8 @@ void Logger_DoAbort(cc_result result, const char* raw_msg, void* ctx) {
 #endif
 	String_InitArray_NT(msg, msgBuffer);
 
-	String_AppendConst(&msg, "ClassiCube crashed." _NL);
-	if (raw_msg) String_Format1(&msg, "Reason: %c" _NL, raw_msg);
+	String_AppendConst(&msg, "ClassiCube se cerro por un error." _NL);
+	if (raw_msg) String_Format1(&msg, "Motivo: %c" _NL, raw_msg);
 	#ifdef CC_COMMIT_SHA
 	String_AppendConst(&msg, "Commit SHA: " CC_COMMIT_SHA GFX_BACKEND _NL);
 	#endif
@@ -770,13 +770,13 @@ void Logger_DoAbort(cc_result result, const char* raw_msg, void* ctx) {
 	LogCrashHeader();
 	Logger_Log(&msg);
 
-	String_AppendConst(&msg, "Full details of the crash have been logged to 'client.log'.\n\n");
+	String_AppendConst(&msg, "Los detalles del error se guardaron en 'client.log'.\n\n");
 	if (cefCrash) {
-		String_AppendConst(&msg, "The crash may have been caused by the CEF plugin.\nYou may want to try completely reinstalling it.\n\n");
+		String_AppendConst(&msg, "El error puede deberse al plugin CEF.\nPrueba reinstalarlo por completo.\n\n");
 	} else if (csCrash) {
-		String_AppendConst(&msg, "The crash may have been caused by ChatSounds plugin.\nYou may want to try completely reinstalling it.\n\n");
+		String_AppendConst(&msg, "El error puede deberse al plugin ChatSounds.\nPrueba reinstalarlo por completo.\n\n");
 	} else {
-		String_AppendConst(&msg, "Please report this on the ClassiCube forums or Discord.\n\n");
+		String_AppendConst(&msg, "Reporta esto en los foros o el Discord de ClassiCube.\n\n");
 	}
 	if (ctx) DumpRegisters(ctx);
 
@@ -790,14 +790,14 @@ void Logger_DoAbort(cc_result result, const char* raw_msg, void* ctx) {
 	CloseLogFile();
 
 	msg.buffer[msg.length] = '\0';
-	Window_ShowDialog("We're sorry", msg.buffer);
+	Window_ShowDialog("Lo sentimos", msg.buffer);
 	Process_Exit(result);
 }
 
 void Logger_FailToStart(const char* raw_msg) {
 	cc_string msg = String_FromReadonly(raw_msg);
 
-	Window_ShowDialog("Failed to start ClassiCube", raw_msg);
+	Window_ShowDialog("Error al iniciar ClassiCube", raw_msg);
 	LogCrashHeader();
 	Logger_Log(&msg);
 	Process_Exit(1);

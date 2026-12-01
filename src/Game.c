@@ -132,10 +132,10 @@ void Game_ToggleFullscreen(void) {
 
 	if (state == WINDOW_STATE_FULLSCREEN) {
 		res = Window_ExitFullscreen();
-		if (res) Logger_SysWarn(res, "leaving fullscreen");
+		if (res) Logger_SysWarn(res, "Saliendo de pantalla completa");
 	} else {
 		res = Window_EnterFullscreen();
-		if (res) Logger_SysWarn(res, "going fullscreen");
+		if (res) Logger_SysWarn(res, "Pasando a pantalla completa");
 	}
 }
 
@@ -183,7 +183,7 @@ cc_bool Game_ReduceVRAM(void) {
 
 	MapRenderer_Refresh();
 	Game_SetViewDistance(Game_UserViewDistance);
-	Chat_AddRaw("&cOut of VRAM! Halving view distance..");
+	Chat_AddRaw("&cSin VRAM! Reduciendo distancia de vision..");
 	return true;
 }
 
@@ -248,7 +248,7 @@ cc_bool Game_UpdateTexture(GfxResourceID* texId, struct Stream* src, const cc_st
 	cc_result res;
 	
 	res = Png_Decode(&bmp, src);
-	if (res) { Logger_SysWarn2(res, "decoding", file); return false; }
+	if (res) { Logger_SysWarn2(res, "Decodificando", file); return false; }
 	
 	/* E.g. gui.png only need top half of the texture loaded */
 	if (heightDivisor && bmp.height >= *heightDivisor)
@@ -269,24 +269,24 @@ cc_bool Game_ValidateBitmap(const cc_string* file, struct Bitmap* bmp) {
 	float texSize, maxSize;
 
 	if (!bmp->scan0) {
-		Chat_Add1("&cError loading %s from the texture pack.", file);
+		Chat_Add1("&cError al cargar %s del paquete de texturas.", file);
 		return false;
 	}
 	
 	if (bmp->width > maxWidth || bmp->height > maxHeight) {
-		Chat_Add1("&cUnable to use %s from the texture pack.", file);
+		Chat_Add1("&cNo se puede usar %s del paquete de texturas.", file);
 
-		Chat_Add4("&c Its size is (%i,%i), your GPU supports (%i,%i) at most.",
+		Chat_Add4("&c Mide (%i,%i), tu GPU soporta maximo (%i,%i).",
 				&bmp->width, &bmp->height, &maxWidth, &maxHeight);
 		return false;
 	}
 
 	if (Gfx.MaxTexSize && (bmp->width * bmp->height > Gfx.MaxTexSize)) {
-		Chat_Add1("&cUnable to use %s from the texture pack.", file);
+		Chat_Add1("&cNo se puede usar %s del paquete de texturas.", file);
 		texSize = (bmp->width * bmp->height) / (1024.0f * 1024.0f);
 		maxSize = Gfx.MaxTexSize             / (1024.0f * 1024.0f);
 
-		Chat_Add2("&c Its size is %f3 MB, your GPU supports %f3 MB at most.",
+		Chat_Add2("&c Pesa %f3 MB, tu GPU soporta maximo %f3 MB.",
 				&texSize, &maxSize);
 		return false;
 	}
@@ -296,9 +296,9 @@ cc_bool Game_ValidateBitmap(const cc_string* file, struct Bitmap* bmp) {
 
 cc_bool Game_ValidateBitmapPow2(const cc_string* file, struct Bitmap* bmp) {
 	if (!Math_IsPowOf2(bmp->width) || !Math_IsPowOf2(bmp->height)) {
-		Chat_Add1("&cUnable to use %s from the texture pack.", file);
+		Chat_Add1("&cNo se puede usar %s del paquete de texturas.", file);
 
-		Chat_Add2("&c Its size is (%i,%i), which is not a power of two size.",
+		Chat_Add2("&c Mide (%i,%i), no es potencia de dos.",
 			&bmp->width, &bmp->height);
 		return false;
 	}
@@ -448,8 +448,8 @@ static void Game_Load(void) {
 
 	TexturePack_ExtractCurrent(true);
 	if (TexturePack_DefaultMissing) {
-		Window_ShowDialog("Missing file",
-			"Both default.zip and classicube.zip are missing,\n try downloading resources first.\n\nClassiCube will still run, but without any textures.");
+		Window_ShowDialog("Archivo faltante",
+			"Faltan default.zip y classicube.zip,\n intenta descargar los recursos primero.\n\nClassiCube igual funcionara, pero sin texturas.");
 	}
 	Gfx_WarnIfNecessary();
 
@@ -598,16 +598,16 @@ void Game_TakeScreenshot(void) {
 
 	Platform_EncodePath(&raw_path, &path);
 	res = Stream_CreatePath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "creating", &raw_path); return; }
+	if (res) { Logger_IOWarn2(res, "Creando", &raw_path); return; }
 
 	res = Gfx_TakeScreenshot(&stream);
 	if (res) {
-		Logger_IOWarn2(res, "saving to", &raw_path); stream.Close(&stream); return;
+		Logger_IOWarn2(res, "Guardando en", &raw_path); stream.Close(&stream); return;
 	}
 
 	res = stream.Close(&stream);
-	if (res) { Logger_IOWarn2(res, "closing", &raw_path); return; }
-	Chat_Add1("&eTaken screenshot as: %s", &filename);
+	if (res) { Logger_IOWarn2(res, "Cerrando", &raw_path); return; }
+	Chat_Add1("&eCaptura guardada como: %s", &filename);
 
 #ifdef CC_BUILD_MOBILE
 	Platform_ShareScreenshot(&filename);
@@ -889,4 +889,3 @@ void Game_Setup(void) {
 	Event_RaiseVoid(&WindowEvents.Resized);
 	frameStart = Stopwatch_Measure();
 }
-

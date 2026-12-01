@@ -33,7 +33,7 @@ cc_bool Utils_EnsureDirectory(const char* dirName) {
 	res = Directory_Create2(&raw_dir);
 
 	if (!res || res == ReturnCode_DirectoryExists) return true;
-	Logger_IOWarn2(res, "creating directory", &raw_dir);
+	Logger_IOWarn2(res, "Creando carpeta", &raw_dir);
 	return false;
 }
 
@@ -274,7 +274,7 @@ cc_result EntryList_Load(struct StringsBuffer* list, const char* file, char sepa
 	Platform_EncodePath(&raw_path, &path);
 	res = Stream_OpenPath(&stream, &raw_path);
 	if (res == ReturnCode_FileNotFound) return res;
-	if (res) { Logger_IOWarn2(res, "opening", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "Abriendo", &raw_path); return res; }
 
 	/* ReadLine reads single byte at a time */
 	Stream_ReadonlyBuffered(&buffered, &stream, buffer, sizeof(buffer));
@@ -284,7 +284,7 @@ cc_result EntryList_Load(struct StringsBuffer* list, const char* file, char sepa
 
 		res = Stream_ReadLine(&buffered, &entry);
 		if (res == ERR_END_OF_STREAM) break;
-		if (res) { Logger_IOWarn2(res, "reading from", &raw_path); break; }
+		if (res) { Logger_IOWarn2(res, "Leyendo de", &raw_path); break; }
 		
 		/* whitespace lines are ignored (e.g. if user manually edits file) */
 		String_UNSAFE_TrimStart(&entry);
@@ -331,16 +331,16 @@ void EntryList_Save(struct StringsBuffer* list, const char* file) {
 	
 	Platform_EncodePath(&raw_path, &path);
 	res = Stream_CreatePath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "creating", &raw_path); return; }
+	if (res) { Logger_IOWarn2(res, "Creando", &raw_path); return; }
 
 	for (i = 0; i < list->count; i++) {
 		StringsBuffer_UNSAFE_GetRaw(list, i, &entry);
 		res = Stream_WriteLine(&stream, &entry);
-		if (res) { Logger_IOWarn2(res, "writing to", &raw_path); break; }
+		if (res) { Logger_IOWarn2(res, "Escribiendo en", &raw_path); break; }
 	}
 
 	res = stream.Close(&stream);
-	if (res) { Logger_IOWarn2(res, "closing", &raw_path); }
+	if (res) { Logger_IOWarn2(res, "Cerrando", &raw_path); }
 }
 
 cc_bool EntryList_Remove(struct StringsBuffer* list, const cc_string* key, char separator) {
@@ -453,4 +453,3 @@ void Mem_WriteU32_BE(void* src, cc_uint32 value) {
 	data[0] = (cc_uint8)(value >> 24); data[1] = (cc_uint8)(value >> 16);
 	data[2] = (cc_uint8)(value >> 8 ); data[3] = (cc_uint8)(value);
 }
-

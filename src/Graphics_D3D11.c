@@ -109,7 +109,7 @@ static void LoadD3D11Library(void) {
 	DynamicLib_LoadAll(&path, funcs, Array_Elems(funcs), &lib);
 
 	if (lib) return;
-	Logger_FailToStart("Failed to load d3d11.dll. You may need to install Direct3D11.\n\nNOTE: Direct3D11 requires Windows 7 or later\nYou may need to use the Direct3D9 version instead.\n");
+	Logger_FailToStart("No se pudo cargar d3d11.dll. Puede que necesites instalar Direct3D11.\n\nNOTA: Direct3D11 requiere Windows 7 o superior\nPuede que debas usar la version Direct3D9.\n");
 }
 
 static void CreateDevice(void) {
@@ -133,7 +133,7 @@ static void CreateDevice(void) {
 	//   https://github.com/MonoGame/MonoGame/issues/5789
 	//  Just don't support GPUs that do not support at least feature level 10
 	if (fl < D3D_FEATURE_LEVEL_10_0)
-		Logger_FailToStart("Your GPU is too old to support the Direct3D11 version.\nTry using the Direct3D9 version instead.\n");
+		Logger_FailToStart("Tu GPU es muy vieja para la version Direct3D11.\nPrueba la version Direct3D9.\n");
 
 	// https://docs.microsoft.com/en-us/windows/win32/api/d3d11/ns-d3d11-d3d11_texture2d_desc
 	// https://docs.microsoft.com/en-us/windows/win32/direct3d11/overviews-direct3d-11-resources-limits
@@ -1256,7 +1256,7 @@ void Gfx_GetApiInfo(cc_string* info) {
 	float vram_ = vram                  / (1024.0 * 1024.0);
 
 	String_Format1(info, "Adapter: %c\n", adapter);
-	String_Format2(info, "Graphics memory: %f2 MB total (%f2 MB VRAM)\n", &tram_, &vram_);
+	String_Format2(info, "Memoria grafica: %f2 MB total (%f2 MB VRAM)\n", &tram_, &vram_);
 	PrintMaxTextureInfo(info);
 
 release_adapter:

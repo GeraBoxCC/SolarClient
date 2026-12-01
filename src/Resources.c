@@ -71,11 +71,11 @@ static void ZipFile_InspectEntries(const cc_string* path, Zip_SelectEntry select
 	res = Stream_OpenPath(&stream, &raw_path);
 
 	if (ReturnCode_IsNotFound(res)) return;
-	if (res) { Logger_IOWarn2(res, "opening", &raw_path); return; }
+	if (res) { Logger_IOWarn2(res, "Abriendo", &raw_path); return; }
 
 	res = Zip_Extract(&stream, selector, NULL, 
 						entries, Array_Elems(entries));
-	if (res) Logger_IOWarn2(res, "inspecting", &raw_path);
+	if (res) Logger_IOWarn2(res, "Inspeccionando", &raw_path);
 
 	/* No point logging error for closing readonly file */
 	(void)stream.Close(&stream);
@@ -276,14 +276,14 @@ static void ZipFile_Create(const cc_string* path, struct ResourceZipEntry* entri
 	Platform_EncodePath(&raw_path, path);
 	res = Stream_CreatePath(&s, &raw_path);
 	if (res) {
-		Logger_IOWarn2(res, "creating", &raw_path); return;
+		Logger_IOWarn2(res, "Creando", &raw_path); return;
 	}
 		
 	res = ZipFile_WriteEntries(&s, entries, numEntries);
-	if (res) Logger_IOWarn2(res, "making", &raw_path);
+	if (res) Logger_IOWarn2(res, "Creando", &raw_path);
 
 	res = s.Close(&s);
-	if (res) Logger_IOWarn2(res, "closing", &raw_path);
+	if (res) Logger_IOWarn2(res, "Cerrando", &raw_path);
 }
 
 
@@ -379,7 +379,7 @@ static void MusicAsset_Save(const char* name, struct HttpRequest* req) {
 	String_Format1(&path, "audio/%c", name);
 
 	res = Stream_WriteAllTo(&path, req->data, req->size);
-	if (res) Logger_SysWarn(res, "saving music file");
+	if (res) Logger_SysWarn(res, "Guardando archivo de musica");
 }
 
 static void MusicAsset_Check(struct MusicAsset* music) {
@@ -764,7 +764,7 @@ static void CCTextures_CheckStatus(void) {
 
 	ccTexturesDownloaded = true;
 	res = CCTextures_ExtractZip(&item);
-	if (res) Logger_SysWarn(res, "saving ClassiCube textures");
+	if (res) Logger_SysWarn(res, "Guardando texturas de ClassiCube");
 
 	HttpRequest_Free(&item);
 }
@@ -1205,7 +1205,7 @@ static void MCCTextures_CheckSource(struct ZipfileSource* source) {
 
 	if (res) {
 		cc_string name = String_FromReadonly(source->name);
-		Logger_SysWarn2(res, "making", &name);
+		Logger_SysWarn2(res, "Creando", &name);
 	}
 	HttpRequest_Free(&item);
 

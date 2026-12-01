@@ -840,7 +840,7 @@ static void InitRawMouse(void) {
 	rid.hwndTarget  = hwnd;
 
 	if (_RegisterRawInputDevices(&rid, 1, sizeof(rid))) return;
-	Logger_SysWarn(GetLastError(), "initing raw mouse");
+	Logger_SysWarn(GetLastError(), "Iniciando mouse crudo");
 	rawMouseSupported = false;
 }
 

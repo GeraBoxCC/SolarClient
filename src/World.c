@@ -108,7 +108,7 @@ void World_SetMapUpper(BlockRaw* blocks) {
 #endif
 
 void World_OutOfMemory(void) {
-	Window_ShowDialog("Out of memory", "Not enough free memory to load the map.\nTry joining a different map.");
+	Window_ShowDialog("Sin memoria", "No hay memoria libre para cargar el mapa.\nPrueba con otro mapa.");
 	World_Reset();
 }
 

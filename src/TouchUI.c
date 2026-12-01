@@ -70,10 +70,10 @@ static struct TouchOnscreenScreen {
 static struct Widget* touchOnscreen_widgets[3 + ONSCREEN_PAGE_BTNS];
 
 static const char* const touchOnscreen[ONSCREEN_PAGE_BTNS * ONSCREEN_NUM_PAGES] = {
-	"Chat", "Tablist", "Spawn", "Set spawn",
-	"Fly",  "Noclip",  "Speed", "Half speed",
-	"Third person", "Delete", "Pick", "Place",
-	"Switch hotbar", "---", "---", "---",
+	"Chat", "Lista", "Reaparecer", "Fijar spawn",
+	"Volar",  "Noclip",  "Veloc.", "Media vel.",
+	"3ra persona", "Romper", "Copiar", "Poner",
+	"Cambiar hotbar", "---", "---", "---",
 };
 
 static void TouchOnscreen_UpdateButton(struct TouchOnscreenScreen* s, struct ButtonWidget* btn) {
@@ -92,9 +92,9 @@ static void TouchOnscreen_UpdateButton(struct TouchOnscreenScreen* s, struct But
 	label = touchOnscreen[btn->meta.val];
 	
 	if ((buttons & bit) && (haligns & bit)) {
-		String_Format1(&str, "%c: Left aligned",  label);
+		String_Format1(&str, "%c: Izquierda",  label);
 	} else if (buttons & bit) {
-		String_Format1(&str, "%c: Right aligned", label);
+		String_Format1(&str, "%c: Derecha", label);
 	} else {
 		String_AppendConst(&str, label);
 	}
@@ -175,7 +175,7 @@ static void TouchOnscreenScreen_ContextRecreated(void* screen) {
 	struct TouchOnscreenScreen* s = (struct TouchOnscreenScreen*)screen;
 	Screen_UpdateVb(screen);
 	TouchOnscreen_UpdateAll(s);
-	ButtonWidget_SetConst(&s->back,  "Done", &s->font);
+	ButtonWidget_SetConst(&s->back,  "Listo", &s->font);
 	ButtonWidget_SetConst(&s->left,  "<",    &s->font);
 	ButtonWidget_SetConst(&s->right, ">",    &s->font);
 }
@@ -239,9 +239,9 @@ static struct TouchCtrlsScreen {
 static struct Widget* touchCtrls_widgets[TOUCHCTRLS_BTNS + 1];
 
 static const char* GetTapDesc(int mode) {
-	if (mode == INPUT_MODE_PLACE)  return "Tap: Place";
-	if (mode == INPUT_MODE_DELETE) return "Tap: Delete";
-	return "Tap: None";
+	if (mode == INPUT_MODE_PLACE)  return "Toque: Poner";
+	if (mode == INPUT_MODE_DELETE) return "Toque: Romper";
+	return "Toque: Nada";
 }
 static void TouchCtrls_UpdateTapText(void* screen) {
 	struct TouchCtrlsScreen* s = (struct TouchCtrlsScreen*)screen;
@@ -250,9 +250,9 @@ static void TouchCtrls_UpdateTapText(void* screen) {
 }
 
 static const char* GetHoldDesc(int mode) {
-	if (mode == INPUT_MODE_PLACE)  return "Hold: Place";
-	if (mode == INPUT_MODE_DELETE) return "Hold: Delete";
-	return "Hold: None";
+	if (mode == INPUT_MODE_PLACE)  return "Mantener: Poner";
+	if (mode == INPUT_MODE_DELETE) return "Mantener: Romper";
+	return "Mantener: Nada";
 }
 static void TouchCtrls_UpdateHoldText(void* screen) {
 	struct TouchCtrlsScreen* s = (struct TouchCtrlsScreen*)screen;
@@ -265,7 +265,7 @@ static void TouchCtrls_UpdateSensitivity(void* screen) {
 	struct TouchCtrlsScreen* s = (struct TouchCtrlsScreen*)screen;
 	String_InitArray(value, valueBuffer);
 
-	String_Format1(&value, "Sensitivity: %i", &Camera.Sensitivity);
+	String_Format1(&value, "Sensibilidad: %i", &Camera.Sensitivity);
 	ButtonWidget_Set(&s->btns[2], &value, &s->font);
 	s->dirty = true;
 }
@@ -275,7 +275,7 @@ static void TouchCtrls_UpdateScale(void* screen) {
 	struct TouchCtrlsScreen* s = (struct TouchCtrlsScreen*)screen;
 	String_InitArray(value, valueBuffer);
 
-	String_AppendConst(&value, "Scale: ");
+	String_AppendConst(&value, "Escala: ");
 	String_AppendFloat(&value, Gui.RawTouchScale, 1);
 	ButtonWidget_Set(&s->btns[3], &value, &s->font);
 	s->dirty = true;
@@ -343,7 +343,7 @@ static const struct SimpleButtonDesc touchCtrls_btns[5] = {
 	{  102,  -50, "",     TouchCtrls_Hold },
 	{ -102,    0, "",     TouchCtrls_Sensitivity },
 	{  102,    0, "",     TouchCtrls_Scale },
-	{    0,   50, "On-screen controls", TouchCtrls_Onscreen }
+	{    0,   50, "Controles en pantalla", TouchCtrls_Onscreen }
 };
 
 static void TouchCtrlsScreen_ContextLost(void* screen) {
@@ -357,7 +357,7 @@ static void TouchCtrlsScreen_ContextRecreated(void* screen) {
 	Gui_MakeTitleFont(&s->font);
 	Screen_UpdateVb(screen);
 	Menu_SetButtons(s->btns, &s->font, touchCtrls_btns, TOUCHCTRLS_BTNS);
-	ButtonWidget_SetConst(&s->back, "Done", &s->font);
+	ButtonWidget_SetConst(&s->back, "Listo", &s->font);
 
 	TouchCtrls_UpdateTapText(s);
 	TouchCtrls_UpdateHoldText(s);
@@ -436,12 +436,12 @@ static void TouchMore_Chat(void* s, void* w) {
 static void TouchMore_Fog(void* s, void* w) { Game_CycleViewDistance(); }
 
 static const struct SimpleButtonDesc touchMore_btns[TOUCHMORE_BTNS] = {
-	{ -102, -50, "Screenshot", TouchMore_Take   },
-	{ -102,   0, "Fullscreen", TouchMore_Screen },
+	{ -102, -50, "Captura", TouchMore_Take   },
+	{ -102,   0, "Pant. completa", TouchMore_Screen },
 	{  102, -50, "Chat",       TouchMore_Chat   },
-	{  102,   0, "Fog",        TouchMore_Fog    },
-	{    0,  50, "Controls",   TouchMore_Ctrls  },
-	{    0, 100, "Main menu",  TouchMore_Menu   }
+	{  102,   0, "Niebla",        TouchMore_Fog    },
+	{    0,  50, "Controles",   TouchMore_Ctrls  },
+	{    0, 100, "Menu principal",  TouchMore_Menu   }
 };
 
 static void TouchMoreScreen_ContextRecreated(void* screen) {
@@ -451,7 +451,7 @@ static void TouchMoreScreen_ContextRecreated(void* screen) {
 	Screen_UpdateVb(screen);
 
 	Menu_SetButtons(s->btns, &titleFont, touchMore_btns, TOUCHMORE_BTNS);
-	ButtonWidget_SetConst(&s->back, "Back to game", &titleFont);
+	ButtonWidget_SetConst(&s->back, "Volver al juego", &titleFont);
 	Font_Free(&titleFont);
 }
 
@@ -541,17 +541,17 @@ static void TouchScreen_BindClick(void* screen, void* widget) {
 
 static struct TouchButtonDesc onscreenDescs[ONSCREEN_MAX_BTNS] = {
 	{ "Chat",      0,                 0,0, TouchScreen_ChatClick },
-	{ "Tablist",   0,                 0,0, TouchScreen_TabClick },
-	{ "Respawn",   BIND_RESPAWN,      0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanRespawn },
-	{ "Set spawn", BIND_SET_SPAWN,    0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanRespawn },
-	{ "Fly",       BIND_FLY,          0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanFly     },
+	{ "Lista",   0,                 0,0, TouchScreen_TabClick },
+	{ "Reaparecer",   BIND_RESPAWN,      0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanRespawn },
+	{ "Fijar spawn", BIND_SET_SPAWN,    0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanRespawn },
+	{ "Volar",       BIND_FLY,          0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanFly     },
 	{ "Noclip",    BIND_NOCLIP,       0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanNoclip  },
-	{ "Speed",     BIND_SPEED,        0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanSpeed   },
-	{ "\xabSpeed", BIND_HALF_SPEED,   0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanSpeed   },
-	{ "Camera",    BIND_THIRD_PERSON, 0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanUseThirdPerson },
-	{ "Delete",    BIND_DELETE_BLOCK, 0,0, TouchScreen_BindClick },
-	{ "Pick",      BIND_PICK_BLOCK,   0,0, TouchScreen_BindClick },
-	{ "Place",     BIND_PLACE_BLOCK,  0,0, TouchScreen_BindClick },
+	{ "Veloc.",     BIND_SPEED,        0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanSpeed   },
+	{ "\xabVeloc.", BIND_HALF_SPEED,   0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanSpeed   },
+	{ "Camara",    BIND_THIRD_PERSON, 0,0, TouchScreen_BindClick, &LocalPlayer_Instances[0].Hacks.CanUseThirdPerson },
+	{ "Romper",    BIND_DELETE_BLOCK, 0,0, TouchScreen_BindClick },
+	{ "Copiar",      BIND_PICK_BLOCK,   0,0, TouchScreen_BindClick },
+	{ "Poner",     BIND_PLACE_BLOCK,  0,0, TouchScreen_BindClick },
 	{ "Hotbar",    0,                 0,0, TouchScreen_SwitchClick }
 };
 static struct TouchButtonDesc normDescs[1] = {

@@ -322,9 +322,9 @@ static void Gfx_RestoreState(void) {
 }
 
 cc_bool Gfx_WarnIfNecessary(void) {
-	Chat_AddRaw("&cYou are using the very outdated OpenGL backend.");
-	Chat_AddRaw("&cAs such you may experience poor performance.");
-	Chat_AddRaw("&cIt is likely you need to install video card drivers.");
+	Chat_AddRaw("&cUsas un OpenGL muy desactualizado.");
+	Chat_AddRaw("&cPuede que tengas bajo rendimiento.");
+	Chat_AddRaw("&cPuede que necesites instalar drivers de video.");
 	return false;
 }
 

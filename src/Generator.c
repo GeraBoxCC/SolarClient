@@ -94,7 +94,7 @@ void Gen_Start(const struct MapGenerator* gen, int seed,
 	Gen_Blocks = (BlockRaw*)Mem_TryAlloc(World.Volume, 1);
 
 	if (!Gen_Blocks || !gen->Prepare(seed)) {
-		Window_ShowDialog("Out of memory", "Not enough free memory to generate a map that large.\nTry a smaller size.");
+		Window_ShowDialog("Sin memoria", "No hay memoria libre para generar un mapa tan grande.\nPrueba un tamano menor.");
 		gen_done = true;
 	} else {
 		Gen_Run();

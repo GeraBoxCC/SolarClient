@@ -565,7 +565,7 @@ static void SysFonts_LoadPlatform(void) {
 	/* TODO this basically gets called all the time on non-Window platforms */
 	/* Maybe we can cache the default system font to avoid this extra work? */
 	if (font_list.count == 0)
-		Window_ShowDialog("One time load", "Initialising font cache, this can take several seconds.");
+		Window_ShowDialog("Carga unica", "Iniciando cache de fuentes, puede tardar varios segundos.");
 
 	InitFreeTypeLibrary();
 	Platform_LoadSysFonts();
@@ -792,14 +792,14 @@ void SysFont_MakeDefault(struct FontDesc* desc, int size, int flags) {
 			/* Fon't doesn't exist in list, skip over it */
 		} else if (res) {
 			Font_Free(desc);
-			Logger_SysWarn2(res, "creating font", font);
+			Logger_SysWarn2(res, "Creando fuente", font);
 		} else {
 			if (i) String_Copy(&font_candidates[0], font);
 			return;
 		}
 	}
 
-	Window_ShowDialog("Failed to init default font", "Falling back to built-in font");
+	Window_ShowDialog("Error al iniciar la fuente", "Se usara la fuente incorporada");
 	Font_MakeBitmapped(desc, size, flags);
 }
 

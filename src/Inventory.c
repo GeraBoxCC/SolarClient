@@ -10,7 +10,7 @@ struct _InventoryData Inventory;
 
 cc_bool Inventory_CheckChangeSelected(void) {
 	if (!Inventory.CanChangeSelected) {
-		Chat_AddRaw("&cThe server has forbidden you from changing your held block.");
+		Chat_AddRaw("&cEl servidor no te deja cambiar el bloque en mano.");
 		return false;
 	}
 	return true;

@@ -211,38 +211,38 @@ static void Animations_ReadDescription(struct Stream* stream, const cc_string* p
 	for (;;) {
 		res = Stream_ReadLine(&buffered, &line);
 		if (res == ERR_END_OF_STREAM) break;
-		if (res) { Logger_SysWarn2(res, "reading from", path); break; }
+		if (res) { Logger_SysWarn2(res, "Leyendo de", path); break; }
 
 		if (!line.length || line.buffer[0] == '#') continue;
 		count = String_UNSAFE_Split(&line, ' ', parts, ANIM_MIN_ARGS);
 		if (count < ANIM_MIN_ARGS) {
-			Chat_Add1("&cNot enough arguments for anim: %s", &line); continue;
+			Chat_Add1("&cFaltan argumentos de anim: %s", &line); continue;
 		}
 
 		if (!Convert_ParseUInt8(&parts[0], &tileX) || tileX >= ATLAS2D_TILES_PER_ROW) {
-			Chat_Add1("&cInvalid anim tile X coord: %s", &parts[0]); continue;
+			Chat_Add1("&cCoord. X de tile invalida: %s", &parts[0]); continue;
 		}
 		if (!Convert_ParseUInt8(&parts[1], &tileY) || tileY >= ATLAS2D_MAX_ROWS_COUNT) {
-			Chat_Add1("&cInvalid anim tile Y coord: %s", &parts[1]); continue;
+			Chat_Add1("&cCoord. Y de tile invalida: %s", &parts[1]); continue;
 		}
 		if (!Convert_ParseUInt16(&parts[2], &data.frameX)) {
-			Chat_Add1("&cInvalid anim frame X coord: %s", &parts[2]); continue;
+			Chat_Add1("&cCoord. X de frame invalida: %s", &parts[2]); continue;
 		}
 		if (!Convert_ParseUInt16(&parts[3], &data.frameY)) {
-			Chat_Add1("&cInvalid anim frame Y coord: %s", &parts[3]); continue;
+			Chat_Add1("&cCoord. Y de frame invalida: %s", &parts[3]); continue;
 		}
 		if (!Convert_ParseUInt16(&parts[4], &data.frameSize) || !data.frameSize) {
-			Chat_Add1("&cInvalid anim frame size: %s", &parts[4]); continue;
+			Chat_Add1("&cTamano de frame invalido: %s", &parts[4]); continue;
 		}
 		if (!Convert_ParseUInt16(&parts[5], &data.statesCount)) {
-			Chat_Add1("&cInvalid anim states count: %s", &parts[5]); continue;
+			Chat_Add1("&cCantidad de estados invalida: %s", &parts[5]); continue;
 		}
 		if (!Convert_ParseUInt16(&parts[6], &data.frameDelay)) {
-			Chat_Add1("&cInvalid anim frame delay: %s", &parts[6]); continue;
+			Chat_Add1("&cRetraso de frame invalido: %s", &parts[6]); continue;
 		}
 
 		if (anims_count == Array_Elems(anims_list)) {
-			Chat_AddRaw("&cCannot show over 512 animations"); return;
+			Chat_AddRaw("&cNo se pueden mostrar mas de 512 animaciones"); return;
 		}
 
 		data.texLoc = tileX + (tileY * ATLAS2D_TILES_PER_ROW);
@@ -314,9 +314,9 @@ static void Animations_Validate(void) {
 		tileY = Atlas2D_TileY(data->texLoc);
 
 		if (data->frameSize > Atlas2D.TileSize || tileY >= Atlas2D.RowsCount) {
-			Chat_Add2("&cAnimation frames for tile (%i, %i) are bigger than the size of a tile in terrain.png", &tileX, &tileY);
+			Chat_Add2("&cLos frames del tile (%i, %i) son mas grandes que un tile de terrain.png", &tileX, &tileY);
 		} else if (maxX > anims_bmp.width || maxY > anims_bmp.height) {
-			Chat_Add2("&cSome of the animation frames for tile (%i, %i) are at coordinates outside animations.png", &tileX, &tileY);
+			Chat_Add2("&cAlgunos frames del tile (%i, %i) estan fuera de animations.png", &tileX, &tileY);
 		} else {
 			/* if user has water/lava animations in their default.zip, disable built-in */
 			/* However, 'usewateranim' and 'uselavaanim' files should always disable use */
@@ -343,8 +343,8 @@ static cc_bool Animations_Tick(struct ScheduledTask2* task) {
 
 	if (!anims_count) return true;
 	if (!anims_bmp.scan0) {
-		Chat_AddRaw("&cCurrent texture pack specifies it uses animations,");
-		Chat_AddRaw("&cbut is missing animations.png");
+		Chat_AddRaw("&cEl paquete de texturas dice usar animaciones,");
+		Chat_AddRaw("&cpero falta animations.png");
 		anims_count = 0; return true;
 	}
 
@@ -362,7 +362,7 @@ static cc_bool Animations_Tick(struct ScheduledTask2* task) {
 *#########################################################################################################################*/
 static void AnimationsPngProcess(struct Stream* stream, const cc_string* name) {
 	cc_result res = Png_Decode(&anims_bmp, stream);
-	if (res) Logger_SysWarn2(res, "decoding", name);
+	if (res) Logger_SysWarn2(res, "Decodificando", name);
 }
 static struct TextureEntry animations_entry = { "animations.png", AnimationsPngProcess };
 static struct TextureEntry animations_txt   = { "animations.txt", Animations_ReadDescription };

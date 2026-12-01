@@ -46,7 +46,7 @@ static void Sounds_Init(void) { }
 static void Sounds_Free(void) { }
 static void Sounds_Stop(void) { }
 static void Sounds_Start(void) {
-	Chat_AddRaw("&cSounds are not supported currently");
+	Chat_AddRaw("&cLos sonidos no estan soportados");
 	Audio_SoundsVolume = 0;
 }
 
@@ -138,17 +138,17 @@ static void Soundboard_Load(struct Soundboard* board, const cc_string* boardName
 
 	group = Soundboard_FindGroup(board, &name);
 	if (!group) {
-		Chat_Add1("&cUnknown sound group '%s'", &name); return;
+		Chat_Add1("&cGrupo de sonido desconocido '%s'", &name); return;
 	}
 	if (group->count == Array_Elems(group->sounds)) {
-		Chat_AddRaw("&cCannot have more than 10 sounds in a group"); return;
+		Chat_AddRaw("&cNo puede haber mas de 10 sonidos por grupo"); return;
 	}
 
 	snd = &group->sounds[group->count];
 	res = Sound_ReadWaveData(stream, snd);
 
 	if (res) {
-		Logger_SysWarn2(res, "decoding", file);
+		Logger_SysWarn2(res, "Decodificando", file);
 		Audio_FreeChunks(&snd->chunk, 1);
 		snd->chunk.data = NULL;
 		snd->chunk.size = 0;
@@ -172,7 +172,7 @@ static const struct Sound* Soundboard_PickRandom(struct Soundboard* board, cc_ui
 
 CC_NOINLINE static void Sounds_Fail(cc_result res) {
 	Audio_Warn(res, "playing sounds");
-	Chat_AddRaw("&cDisabling sounds");
+	Chat_AddRaw("&cDesactivando sonidos");
 	Audio_SetSounds(0);
 }
 
@@ -233,11 +233,11 @@ static cc_result Sounds_ExtractZip(const cc_string* path) {
 
 	Platform_EncodePath(&raw_path, path);
 	res = Stream_OpenPath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "opening", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "Abriendo", &raw_path); return res; }
 
 	res = Zip_Extract(&stream, SelectZipEntry, ProcessZipEntry,
 						entries, Array_Elems(entries));
-	if (res) Logger_IOWarn2(res, "extracting", &raw_path);
+	if (res) Logger_IOWarn2(res, "Extrayendo", &raw_path);
 
 	/* No point logging error for closing readonly file */
 	(void)stream.Close(&stream);
@@ -286,7 +286,7 @@ static void Music_Init(void) { }
 static void Music_Free(void) { }
 static void Music_Stop(void) { }
 static void Music_Start(void) {
-	Chat_AddRaw("&cMusic is not supported currently");
+	Chat_AddRaw("&cLa musica no esta soportada");
 	Audio_MusicVolume = 0;
 }
 #else
@@ -450,10 +450,10 @@ static void Music_RunLoop(void) {
 
 		Platform_EncodePath(&raw_path, &path);
 		res = Stream_OpenPath(&stream, &raw_path);
-		if (res) { Logger_IOWarn2(res, "opening", &raw_path); break; }
+		if (res) { Logger_IOWarn2(res, "Abriendo", &raw_path); break; }
 
 		res = Music_PlayOgg(&stream);
-		if (res) { Logger_SimpleWarn2(res, "playing", &path); }
+		if (res) { Logger_SimpleWarn2(res, "Reproduciendo", &path); }
 
 		/* No point logging error for closing readonly file */
 		(void)stream.Close(&stream);
@@ -464,7 +464,7 @@ static void Music_RunLoop(void) {
 	}
 
 	if (res) {
-		Chat_AddRaw("&cDisabling music");
+		Chat_AddRaw("&cDesactivando musica");
 		Audio_MusicVolume = 0;
 	}
 	Audio_Close(&music_ctx);

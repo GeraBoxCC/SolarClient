@@ -968,7 +968,7 @@ cc_result Process_StartOpen(const cc_string* args) {
 /* Implemented in interop_BeOS.cpp */
 #elif defined CC_BUILD_OS2
 inline static void ShowErrorMessage(const char *url) {
-	static char errorMsg[] = "Could not open browser. Please go to: ";
+	static char errorMsg[] = "No se pudo abrir el navegador. Ve a: ";
 	cc_string message = String_Init(errorMsg, strlen(errorMsg), 500);
 	String_AppendConst(&message, url);
 	Logger_DialogWarn(&message);
@@ -1179,7 +1179,7 @@ cc_bool Updater_Clean(void) { return true; }
 #elif defined CC_BUILD_LINUX
 	#if __x86_64__
 	const struct UpdaterInfo Updater_Info = {
-		"&eModernGL is recommended for newer machines (2015 or later)", 2,
+		"&eSe recomienda ModernGL para equipos nuevos (2015 o mas)", 2,
 		{
 			{ "ModernGL", "cc-nix64-gl2" },
 			{ "OpenGL",   "ClassiCube" }
@@ -1187,19 +1187,19 @@ cc_bool Updater_Clean(void) { return true; }
 	};
 	#elif __i386__
 	const struct UpdaterInfo Updater_Info = {
-		"&eModernGL is recommended for newer machines (2015 or later)", 2,
+		"&eSe recomienda ModernGL para equipos nuevos (2015 o mas)", 2,
 		{
 			{ "ModernGL", "cc-nix32-gl2" },
 			{ "OpenGL",   "ClassiCube.32" }
 		}
 	};
 	#else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 	#endif
 #elif defined CC_BUILD_MACOS
 	#if __x86_64__
 	const struct UpdaterInfo Updater_Info = {
-		"&eModernGL is recommended for newer machines (2015 or later)", 2,
+		"&eSe recomienda ModernGL para equipos nuevos (2015 o mas)", 2,
 		{
 			{ "ModernGL", "cc-osx64-gl2" },
 			{ "OpenGL",   "ClassiCube.64.osx" }
@@ -1207,20 +1207,20 @@ cc_bool Updater_Clean(void) { return true; }
 	};
 	#elif __i386__
 	const struct UpdaterInfo Updater_Info = {
-		"&eModernGL is recommended for newer machines (2015 or later)", 2,
+		"&eSe recomienda ModernGL para equipos nuevos (2015 o mas)", 2,
 		{
 			{ "ModernGL", "cc-osx32-gl2" },
 			{ "OpenGL",   "ClassiCube.osx" }
 		}
 	};
 	#else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 	#endif
 #elif defined CC_BUILD_HAIKU
 	#if __x86_64__
 	const struct UpdaterInfo Updater_Info = { "", 1, { { "OpenGL", "cc-haiku-64" } } };
 	#else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 	#endif
 #elif defined CC_BUILD_FREEBSD
 	#if __x86_64__
@@ -1228,16 +1228,16 @@ cc_bool Updater_Clean(void) { return true; }
 	#elif __i386__
 	const struct UpdaterInfo Updater_Info = { "", 1, { { "OpenGL", "cc-freebsd-32" } } };
 	#else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 	#endif
 #elif defined CC_BUILD_NETBSD
 	#if __x86_64__
 	const struct UpdaterInfo Updater_Info = { "", 1, { { "OpenGL", "cc-netbsd-64" } } };
 	#else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 	#endif
 #else
-	const struct UpdaterInfo Updater_Info = { "&eCompile latest source code to update", 0 };
+	const struct UpdaterInfo Updater_Info = { "&eCompila el codigo fuente mas reciente para actualizar", 0 };
 #endif
 
 cc_result Updater_Start(const char** action) {
@@ -1246,7 +1246,7 @@ cc_result Updater_Start(const char** action) {
 	cc_result res;
 	int len = 0;
 
-	*action = "Getting executable path";
+	*action = "Obteniendo ruta del ejecutable";
 	if ((res = Process_RawGetExePath(path, &len))) return res;
 	path[len] = '\0';
 	

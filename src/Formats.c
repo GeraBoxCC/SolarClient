@@ -75,7 +75,7 @@ cc_result Map_LoadFrom(const cc_string* path) {
 
 	Platform_EncodePath(&raw_path, path);
 	res = Stream_OpenPath(&stream, &raw_path);
-	if (res) { Logger_IOWarn2(res, "opening", &raw_path); return res; }
+	if (res) { Logger_IOWarn2(res, "Abriendo", &raw_path); return res; }
 
 	imp = MapImporter_Find(path);
 	if (!imp) {
@@ -86,7 +86,7 @@ cc_result Map_LoadFrom(const cc_string* path) {
 
 	/* No point logging error for closing readonly file */
 	(void)stream.Close(&stream);
-	if (res) Logger_IOWarn2(res, "decoding", &raw_path);
+	if (res) Logger_IOWarn2(res, "Decodificando", &raw_path);
 
 	World_SetNewMap(World.Blocks, World.Width, World.Height, World.Length);
 	LocalPlayers_MoveToSpawn(&update);
@@ -232,8 +232,8 @@ static cc_result Lvl_Load(struct Stream* stream) {
 	res = Lvl_ReadCustomBlocks(&compStream);
 	/* At least one map out there has a corrupted 0xBD section */
 	if (res == ERR_END_OF_STREAM) {
-		Chat_AddRaw("&cEnd of stream reading .lvl custom blocks section");
-		Chat_AddRaw("&c  Some blocks may therefore appear incorrectly");
+		Chat_AddRaw("&cFin inesperado al leer bloques custom de .lvl");
+		Chat_AddRaw("&c  Algunos bloques pueden verse mal");
 		res = 0;
 	}
 	return res;

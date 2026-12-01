@@ -343,7 +343,7 @@ static void SignInTask_Handle(cc_uint8* data, cc_uint32 len) {
 	cc_bool success = Json_Handle(data, len, SignInTask_OnValue, NULL, NULL);
 	if (success) return;
 	
-	SignInTask.error = "&cError parsing response";
+	SignInTask.error = "&cError al procesar la respuesta";
 	Logger_WarnFunc(&err_msg);
 }
 
@@ -592,13 +592,13 @@ static void FetchUpdateTask_Handle(cc_uint8* data, cc_uint32 len) {
 	cc_result res;
 
 	res = Stream_WriteAllTo(&path, data, len);
-	if (res) { Logger_SysWarn(res, "saving update"); return; }
+	if (res) { Logger_SysWarn(res, "Guardando actualizacion"); return; }
 
 	res = Updater_SetNewBuildTime(FetchUpdateTask.timestamp);
-	if (res) Logger_SysWarn(res, "setting update time");
+	if (res) Logger_SysWarn(res, "Ajustando hora de actualizacion");
 
 	res = Updater_MarkExecutable();
-	if (res) Logger_SysWarn(res, "making update executable");
+	if (res) Logger_SysWarn(res, "Haciendo ejecutable la actualizacion");
 
 #ifdef CC_BUILD_WIN
 	Options_SetBool("update-dirty", true);

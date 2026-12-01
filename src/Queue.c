@@ -25,7 +25,7 @@ static void Queue_Resize(struct Queue* queue) {
 	int capacity, headToEndSize, byteOffsetToHead;
 
 	if (queue->capacity >= (Int32_MaxValue / 4)) {
-		Chat_AddRaw("&cToo many generic queue entries, clearing");
+		Chat_AddRaw("&cDemasiadas entradas en la cola, limpiando");
 		Queue_Clear(queue);
 		return;
 	}

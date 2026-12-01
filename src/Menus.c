@@ -301,7 +301,7 @@ static void ListScreen_UpdateTitle(struct ListScreen* s) {
 		pages = Math_CeilDiv(s->entries.count, LIST_SCREEN_ITEMS);
 
 		if (pages == 0) pages = 1;
-		String_Format2(&str, " &7(page %i/%i)", &num, &pages);
+		String_Format2(&str, " &7(pag. %i/%i)", &num, &pages);
 	}
 	TextWidget_Set(&s->title, &str, &s->font);
 }
@@ -437,7 +437,7 @@ static void ListScreen_ContextRecreated(void* screen) {
 
 	ButtonWidget_SetConst(&s->left,  "<",   &s->font);
 	ButtonWidget_SetConst(&s->right, ">",   &s->font);
-	ButtonWidget_SetConst(&s->done, "Done", &s->font);
+	ButtonWidget_SetConst(&s->done, "Listo", &s->font);
 	ListScreen_UpdatePage(s);
 
 	ButtonWidget_SetConst(&s->action, s->actionText, &s->font);
@@ -544,12 +544,12 @@ static void PauseScreen_Layout(void* screen) {
 static void PauseScreen_Init(void* screen) {
 	struct PauseScreen* s = (struct PauseScreen*)screen;
 	static const struct SimpleButtonDesc descs[] = {
-		{ -160,  -50, "Options...",             Menu_SwitchOptions   },
-		{ -160,    0, "Change texture pack...", Menu_SwitchTexPacks  },
+		{ -160,  -50, "Opciones...",             Menu_SwitchOptions   },
+		{ -160,    0, "Cambiar texturas...", Menu_SwitchTexPacks  },
 		{ -160,   50, "Hotkeys...",             Menu_SwitchHotkeys   },
-		{  160,  -50, "Generate new level...",  Menu_SwitchGenLevel  },
-		{  160,    0, "Load level...",          Menu_SwitchLoadLevel },
-		{  160,   50, "Save level...",          Menu_SwitchSaveLevel }
+		{  160,  -50, "Generar nivel...",  Menu_SwitchGenLevel  },
+		{  160,    0, "Cargar nivel...",          Menu_SwitchLoadLevel },
+		{  160,   50, "Guardar nivel...",          Menu_SwitchSaveLevel }
 	};
 
 	s->widgets     = pause_widgets;
@@ -612,11 +612,11 @@ static void ClassicPauseScreen_Layout(void* screen) {
 static void ClassicPauseScreen_Init(void* screen) {
 	struct PauseScreen* s = (struct PauseScreen*)screen;
 	static const struct SimpleButtonDesc descs[] = {
-		{    0, -100, "Options...",             Menu_SwitchClassicOptions },
-		{    0,  -50, "Generate new level...",  Menu_SwitchClassicGenLevel },
-		{    0,    0, "Save level..",           Menu_SwitchSaveLevel },
-		{    0,   50, "Load level..",           Menu_SwitchLoadLevel },
-		{    0,  100, "Nostalgia options...",   Menu_SwitchNostalgia }
+		{    0, -100, "Opciones...",             Menu_SwitchClassicOptions },
+		{    0,  -50, "Generar nivel...",  Menu_SwitchClassicGenLevel },
+		{    0,    0, "Guardar nivel...",           Menu_SwitchSaveLevel },
+		{    0,   50, "Cargar nivel...",           Menu_SwitchLoadLevel },
+		{    0,  100, "Opciones nostalgia...",   Menu_SwitchNostalgia }
 	};
 	s->widgets    = classicPause_widgets;
 	s->numWidgets = 0;
@@ -665,24 +665,24 @@ static struct OptionsGroupScreen {
 } OptionsGroupScreen;
 
 static const char* const optsGroup_descs[8] = {
-	"&eMusic/Sound, view bobbing, and more",
-	"&eGui scale, font settings, and more",
-	"&eFPS limit, view distance, entity names/shadows",
-	"&eSet key and mouse bindings",
-	"&eChat options",
-	"&eHacks allowed, jump settings, and more",
-	"&eEnv colours, water level, weather, and more",
-	"&eSettings for resembling the original classic",
+	"&eMusica/Sonido, balanceo de vista y mas",
+	"&eEscala de GUI, fuente y mas",
+	"&eLimite de FPS, distancia, nombres y sombras",
+	"&eTeclas y botones del mouse",
+	"&eOpciones del chat",
+	"&eTrucos permitidos, salto y mas",
+	"&eColores, nivel del agua, clima y mas",
+	"&eAjustes para parecerse al classic original",
 };
 static const struct SimpleButtonDesc optsGroup_btns[8] = {
-	{ -160, -100, "Misc options...",      Menu_SwitchMisc        },
-	{ -160,  -50, "Gui options...",       Menu_SwitchGui         },
-	{ -160,    0, "Graphics options...",  Menu_SwitchGfx         },
-	{ -160,   50, "Controls...",          SwitchBindsMain        },
-	{  160, -100, "Chat options...",      Menu_SwitchChat        },
-	{  160,  -50, "Hacks settings...",    Menu_SwitchHacks       },
-	{  160,    0, "Env settings...",      Menu_SwitchEnv         },
-	{  160,   50, "Nostalgia options...", Menu_SwitchNostalgia   }
+	{ -160, -100, "Opciones varias...",      Menu_SwitchMisc        },
+	{ -160,  -50, "Opciones de GUI...",       Menu_SwitchGui         },
+	{ -160,    0, "Graficos...",  Menu_SwitchGfx         },
+	{ -160,   50, "Controles...",          SwitchBindsMain        },
+	{  160, -100, "Opciones de chat...",      Menu_SwitchChat        },
+	{  160,  -50, "Trucos...",    Menu_SwitchHacks       },
+	{  160,    0, "Entorno...",      Menu_SwitchEnv         },
+	{  160,   50, "Opciones nostalgia...", Menu_SwitchNostalgia   }
 };
 
 static void OptionsGroupScreen_CheckHacksAllowed(void* screen) {
@@ -711,7 +711,7 @@ static void OptionsGroupScreen_ContextRecreated(void* screen) {
 	Gui_MakeBodyFont(&s->textFont);
 
 	Menu_SetButtons(s->btns, &titleFont, optsGroup_btns, 8);
-	ButtonWidget_SetConst(&s->done, "Done", &titleFont);
+	ButtonWidget_SetConst(&s->done, "Listo", &titleFont);
 
 	if (s->selectedI >= 0) OptionsGroupScreen_UpdateDesc(s);
 	OptionsGroupScreen_CheckHacksAllowed(s);
@@ -791,7 +791,7 @@ static struct EditHotkeyScreen {
 
 static void HotkeyListScreen_MakeFlags(int flags, cc_string* str);
 static void EditHotkeyScreen_MakeFlags(int flags, cc_string* str) {
-	if (flags == 0) String_AppendConst(str, " None");
+	if (flags == 0) String_AppendConst(str, " Ninguno");
 	HotkeyListScreen_MakeFlags(flags, str);
 }
 
@@ -800,9 +800,9 @@ static void EditHotkeyScreen_UpdateBaseKey(struct EditHotkeyScreen* s) {
 	String_InitArray(text, textBuffer);
 
 	if (s->selectedI == 0) {
-		String_AppendConst(&text, "Key: presiona una tecla..");
+		String_AppendConst(&text, "Tecla: presiona una tecla..");
 	} else {
-		String_AppendConst(&text, "Key: ");
+		String_AppendConst(&text, "Tecla: ");
 		String_AppendConst(&text, Input_DisplayNames[s->curHotkey.trigger]);
 	}
 	ButtonWidget_Set(&s->btns[0], &text, &s->titleFont);
@@ -813,9 +813,9 @@ static void EditHotkeyScreen_UpdateModifiers(struct EditHotkeyScreen* s) {
 	String_InitArray(text, textBuffer);
 
 	if (s->selectedI == 1) {
-		String_AppendConst(&text, "Modifiers: presiona una tecla..");
+		String_AppendConst(&text, "Mods: presiona una tecla..");
 	} else {
-		String_AppendConst(&text, "Modifiers:");
+		String_AppendConst(&text, "Mods:");
 		EditHotkeyScreen_MakeFlags(s->curHotkey.mods, &text);
 	}
 	ButtonWidget_Set(&s->btns[1], &text, &s->titleFont);
@@ -825,7 +825,7 @@ static void EditHotkeyScreen_UpdateLeaveOpen(struct EditHotkeyScreen* s) {
 	cc_string text; char textBuffer[STRING_SIZE];
 	String_InitArray(text, textBuffer);
 
-	String_AppendConst(&text, "Input stays open: ");
+	String_AppendConst(&text, "Dejar chat abierto: ");
 	String_AppendConst(&text, 
 		(s->curHotkey.flags & HOTKEY_FLAG_STAYS_OPEN) ? "Si" : "No");
 	ButtonWidget_Set(&s->btns[2], &text, &s->titleFont);
@@ -1079,9 +1079,9 @@ static void GenLevelScreen_Gen(void* screen, const struct MapGenerator* gen) {
 	int seed   = GenLevelScreen_GetSeedInt(s, 3);
 
 	if (!World_CheckVolume(width, height, length)) {
-		Chat_AddRaw("&cThe generated map's volume is too big.");
+		Chat_AddRaw("&cEl volumen del mapa es muy grande.");
 	} else if (!width || !height || !length) {
-		Chat_AddRaw("&cOne of the map dimensions is invalid.");
+		Chat_AddRaw("&cUna de las dimensiones es invalida.");
 	} else {
 		Gui_Remove((struct Screen*)s);
 		Gen_Start(gen, seed, width, height, length);
@@ -1393,7 +1393,7 @@ static cc_result SaveLevelScreen_SaveMap(const cc_string* path) {
 
 	state = (struct GZipState*)Mem_TryAlloc(1, sizeof(struct GZipState));
 	res   = ERR_OUT_OF_MEMORY;
-	if (!state) { Logger_SysWarn(res, "allocating temp memory"); return res; }
+	if (!state) { Logger_SysWarn(res, "reservando memoria temporal"); return res; }
 
 	res = DoSaveMap(path, state);
 	Mem_Free(state);
@@ -1445,7 +1445,7 @@ static void SaveLevelScreen_UploadCallback(const cc_string* path) {
 
 static void SaveLevelScreen_File(void* screen, void* b) {
 	static const char* const titles[] = {
-		"ClassiCube map", "Minecraft schematic", "Minecraft classic map", NULL
+		"Mapa de ClassiCube", "Esquema de Minecraft", "Mapa Minecraft classic", NULL
 	};
 	static const char* const filters[] = {
 		".cw", ".schematic", ".mine", NULL
@@ -1463,7 +1463,7 @@ static void SaveLevelScreen_File(void* screen, void* b) {
 	if (res == SFD_ERR_NEED_DEFAULT_NAME) {
 		TextWidget_SetConst(&s->desc, "&ePor favor ingresa un nombre de archivo", &s->textFont);
 	} else if (res) {
-		Logger_SimpleWarn(res, "showing save file dialog");
+		Logger_SimpleWarn(res, "mostrando dialogo de guardado");
 	}
 }
 
@@ -1509,7 +1509,7 @@ static void SaveLevelScreen_ContextRecreated(void* screen) {
 	TextInputWidget_SetFont(&s->input,                &s->textFont);
 	ButtonWidget_SetConst(&s->cancel, "Cancelar",       &s->titleFont);
 #ifdef CC_BUILD_WEB
-	ButtonWidget_SetConst(&s->file,   "Download",     &s->titleFont);
+	ButtonWidget_SetConst(&s->file,   "Descargar",     &s->titleFont);
 #else
 	ButtonWidget_SetConst(&s->file,   "Guardar archivo...", &s->titleFont);
 #endif
@@ -1587,7 +1587,7 @@ static void TexturePackScreen_EntryClick(void* screen, void* widget) {
 
 	/* FileNotFound error may be because user deleted .zips from disc */
 	if (res != ReturnCode_FileNotFound) return;
-	Chat_AddRaw("&eReloading texture pack list as it may be out of date");
+	Chat_AddRaw("&eRecargando lista de texturas (puede estar desactualizada)");
 	ListScreen_Reload(s);
 }
 
@@ -1627,20 +1627,20 @@ static void TexturePackScreen_ActionFunc(void* s, void* w) {
 		".zip", NULL 
 	};
 	static struct OpenFileDialogArgs args = {
-		"Texture packs", filters,
+		"Paquetes de texturas", filters,
 		TexturePackScreen_UploadCallback,
 		OFD_UPLOAD_PERSIST, "texpacks"
 	};
 
 	cc_result res = Window_OpenFileDialog(&args);
-	if (res) Logger_SimpleWarn(res, "showing open file dialog");
+	if (res) Logger_SimpleWarn(res, "mostrando dialogo de abrir");
 }
 
 void TexturePackScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
 	s->titleText   = "Selecciona paquete de texturas";
 #ifdef CC_BUILD_WEB
-	s->actionText = "Upload";
+	s->actionText = "Subir";
 #else
 	s->actionText = "Cargar archivo...";
 #endif
@@ -1677,7 +1677,7 @@ static void FontListScreen_UpdateEntry(struct ListScreen* s, struct ButtonWidget
 	if (!res) {
 		ButtonWidget_Set(button, text, &font);
 	} else {
-		Logger_SimpleWarn2(res, "making font", text);
+		Logger_SimpleWarn2(res, "creando fuente", text);
 		ButtonWidget_Set(button, text, &s->font);
 	}
 	Font_Free(&font);
@@ -1689,14 +1689,14 @@ static void FontListScreen_LoadEntries(struct ListScreen* s) {
 }
 
 static void FontListScreen_RegisterCallback(const cc_string* path) {
-	Chat_Add1("Loaded font from %s", path);
+	Chat_Add1("Fuente cargada de %s", path);
 }
 
 static void FontListScreen_UploadCallback(const cc_string* path) { 
 	cc_result res = SysFonts_Register(path, FontListScreen_RegisterCallback);
 
 	if (res) {
-		Logger_SimpleWarn2(res, "loading font from", path);
+		Logger_SimpleWarn2(res, "cargando fuente de", path);
 	} else {
 		SysFonts_SaveCache();
 	}
@@ -1707,13 +1707,13 @@ static void FontListScreen_ActionFunc(void* s, void* w) {
 		".ttf", ".otf", NULL
 	};
 	static struct OpenFileDialogArgs args = {
-		"Font files", filters,
+		"Archivos de fuente", filters,
 		FontListScreen_UploadCallback,
 		OFD_UPLOAD_DELETE, "tmp"
 	};
 
 	cc_result res = Window_OpenFileDialog(&args);
-	if (res) Logger_SimpleWarn(res, "showing open file dialog");
+	if (res) Logger_SimpleWarn(res, "mostrando dialogo de abrir");
 }
 
 void FontListScreen_Show(void) {
@@ -1821,7 +1821,7 @@ static void LoadLevelScreen_EntryClick(void* screen, void* widget) {
 
 	/* FileNotFound error may be because user deleted maps from disc */
 	if (res != ReturnCode_FileNotFound) return;
-	Chat_AddRaw("&eReloading level list as it may be out of date");
+	Chat_AddRaw("&eRecargando lista de niveles (puede estar desactualizada)");
 	ListScreen_Reload(s);
 }
 
@@ -1849,20 +1849,20 @@ static void LoadLevelScreen_ActionFunc(void* s, void* w) {
 		".cw", ".dat", ".lvl", ".mine", ".fcm", ".mclevel", NULL 
 	}; /* TODO not hardcode list */
 	static struct OpenFileDialogArgs args = {
-		"Classic map files", filters,
+		"Archivos de mapa classic", filters,
 		LoadLevelScreen_UploadCallback,
 		OFD_UPLOAD_DELETE, "tmp"
 	};
 
 	cc_result res = Window_OpenFileDialog(&args);
-	if (res) Logger_SimpleWarn(res, "showing open file dialog");
+	if (res) Logger_SimpleWarn(res, "mostrando dialogo de abrir");
 }
 
 void LoadLevelScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
 	s->titleText   = "Cargar nivel";
 #ifdef CC_BUILD_WEB
-	s->actionText = "Upload";
+	s->actionText = "Subir";
 #else
 	s->actionText = "Cargar archivo...";
 #endif
@@ -1902,9 +1902,9 @@ static void BindsSourceScreen_ContextRecreated(void* screen) {
 	Gui_MakeTitleFont(&font);
 	Screen_UpdateVb(screen);
 
-	ButtonWidget_SetConst(&s->btns[0], "Keyboard/Mouse",     &font);
-	ButtonWidget_SetConst(&s->btns[1], "Gamepad/Controller", &font);
-	ButtonWidget_SetConst(&s->cancel,  "Cancel",             &font);
+	ButtonWidget_SetConst(&s->btns[0], "Teclado/Mouse",     &font);
+	ButtonWidget_SetConst(&s->btns[1], "Gamepad/Control", &font);
+	ButtonWidget_SetConst(&s->cancel,  "Cancelar",             &font);
 	Font_Free(&font);
 }
 
@@ -2162,7 +2162,7 @@ static void KeyBindsScreen_Show(int bindsCount, const cc_uint8* binds, const cha
 *#########################################################################################################################*/
 void ClassicBindingsScreen_Show(void) {
 	static const cc_uint8 binds[]    = { BIND_FORWARD, BIND_BACK, BIND_JUMP, BIND_CHAT, BIND_SET_SPAWN, BIND_LEFT, BIND_RIGHT, BIND_INVENTORY, BIND_FOG, BIND_RESPAWN };
-	static const char* const descs[] = { "Forward", "Back", "Jump", "Chat", "Save location", "Left", "Right", "Build", "Toggle fog", "Load location" };
+	static const char* const descs[] = { "Adelante", "Atras", "Saltar", "Chat", "Guardar pos.", "Izquierda", "Derecha", "Construir", "Alt. niebla", "Cargar pos." };
 	bind_device = Input.Sources == INPUT_SOURCE_GAMEPAD ? &Gamepad_Devices[0].base : &NormDevice;
 
 	if (Game_ClassicHacks) {
@@ -2172,7 +2172,7 @@ void ClassicBindingsScreen_Show(void) {
 	}
 	KeyBindsScreen_SetLayout(-140, -40, 5);
 	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, 
-						Game_ClassicHacks ? "Normal controls" : "Controls");
+						Game_ClassicHacks ? "Controles normales" : "Controles");
 }
 
 
@@ -2181,12 +2181,12 @@ void ClassicBindingsScreen_Show(void) {
 *#########################################################################################################################*/
 void ClassicHacksBindingsScreen_Show(void) {
 	static const cc_uint8 binds[6]    = { BIND_SPEED, BIND_NOCLIP, BIND_HALF_SPEED, BIND_FLY, BIND_FLY_UP, BIND_FLY_DOWN };
-	static const char* const descs[6] = { "Speed", "Noclip", "Half speed", "Fly", "Fly up", "Fly down" };
+	static const char* const descs[6] = { "Velocidad", "Noclip", "Media vel.", "Volar", "Subir", "Bajar" };
 	bind_device = Input.Sources == INPUT_SOURCE_GAMEPAD ? &Gamepad_Devices[0].base : &NormDevice;
 
 	KeyBindsScreen_Reset(Menu_SwitchBindsClassic, NULL, 260);
 	KeyBindsScreen_SetLayout(-90, -40, 3);
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Hacks controls");
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Controles de trucos");
 }
 
 
@@ -2195,11 +2195,11 @@ void ClassicHacksBindingsScreen_Show(void) {
 *#########################################################################################################################*/
 void NormalBindingsScreen_Show(void) {
 	static const cc_uint8 binds[]    = { BIND_FORWARD, BIND_BACK, BIND_JUMP, BIND_CHAT, BIND_SET_SPAWN, BIND_TABLIST, BIND_LEFT, BIND_RIGHT, BIND_INVENTORY, BIND_FOG, BIND_RESPAWN, BIND_SEND_CHAT };
-	static const char* const descs[] = { "Forward", "Back", "Jump", "Chat", "Set spawn", "Player list", "Left", "Right", "Inventory", "Toggle fog", "Respawn", "Send chat" };
+	static const char* const descs[] = { "Adelante", "Atras", "Saltar", "Chat", "Fijar spawn", "Lista jug.", "Izquierda", "Derecha", "Inventario", "Alt. niebla", "Reaparecer", "Enviar chat" };
 	
 	KeyBindsScreen_Reset(NULL, Menu_SwitchBindsHacks, 250);
 	KeyBindsScreen_SetLayout(-140, 10, 6);
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Normal controls");
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Controles normales");
 }
 
 
@@ -2208,11 +2208,11 @@ void NormalBindingsScreen_Show(void) {
 *#########################################################################################################################*/
 void HacksBindingsScreen_Show(void) {
 	static const cc_uint8 binds[]    = { BIND_SPEED, BIND_NOCLIP, BIND_HALF_SPEED, BIND_ZOOM_SCROLL, BIND_FLY, BIND_FLY_UP, BIND_FLY_DOWN, BIND_THIRD_PERSON };
-	static const char* const descs[] = { "Speed", "Noclip", "Half speed", "Scroll zoom", "Fly", "Fly up", "Fly down", "Third person" };
+	static const char* const descs[] = { "Velocidad", "Noclip", "Media vel.", "Zoom scroll", "Volar", "Subir", "Bajar", "3ra persona" };
 	
 	KeyBindsScreen_Reset(Menu_SwitchBindsNormal, Menu_SwitchBindsOther, 260);
 	KeyBindsScreen_SetLayout(-40, 10, 4);
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Hacks controls");
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Controles de trucos");
 }
 
 
@@ -2221,11 +2221,11 @@ void HacksBindingsScreen_Show(void) {
 *#########################################################################################################################*/
 void OtherBindingsScreen_Show(void) {
 	static const cc_uint8 binds[]     = { BIND_EXT_INPUT, BIND_HIDE_FPS, BIND_HIDE_GUI, BIND_HOTBAR_SWITCH, BIND_DROP_BLOCK,BIND_SCREENSHOT, BIND_FULLSCREEN, BIND_AXIS_LINES, BIND_AUTOROTATE, BIND_SMOOTH_CAMERA, BIND_IDOVERLAY, BIND_BREAK_LIQUIDS };
-	static const char* const descs[]  = { "Show ext input", "Hide FPS", "Hide gui", "Hotbar switching", "Drop block", "Screenshot", "Fullscreen", "Show axis lines", "Auto-rotate", "Smooth camera", "ID overlay", "Breakable liquids" };
+	static const char* const descs[]  = { "Chat extendido", "Ocultar FPS", "Ocultar GUI", "Cambiar hotbar", "Tirar bloque", "Captura", "Pant. completa", "Ver ejes", "Auto-rotar", "Camara suave", "ID de bloques", "Romper liquidos" };
 	
 	KeyBindsScreen_Reset(Menu_SwitchBindsHacks, Menu_SwitchBindsMouse, 260);
 	KeyBindsScreen_SetLayout(-140, 10, 6);
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Other controls");
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Otros controles");
 }
 
 
@@ -2234,12 +2234,12 @@ void OtherBindingsScreen_Show(void) {
 *#########################################################################################################################*/
 void MouseBindingsScreen_Show(void) {
 	static const cc_uint8 binds[]    = { BIND_DELETE_BLOCK, BIND_PICK_BLOCK, BIND_PLACE_BLOCK, BIND_LOOK_UP, BIND_LOOK_DOWN, BIND_LOOK_LEFT, BIND_LOOK_RIGHT };
-	static const char* const descs[] = { "Delete block", "Pick block", "Place block", "Look Up", "Look Down", "Look Left", "Look Right" };
+	static const char* const descs[] = { "Romper bloque", "Copiar bloque", "Poner bloque", "Mirar arriba", "Mirar abajo", "Mirar izq.", "Mirar der." };
 
 	KeyBindsScreen_Reset(Menu_SwitchBindsOther, Menu_SwitchBindsHotbar, 260);
 	KeyBindsScreen_SetLayout(-140, 10, 3);
-	KeyBindsScreen.msgText = "&ePress escape to reset the binding";
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Mouse key bindings");
+	KeyBindsScreen.msgText = "&ePresiona ESC para restablecer";
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Botones del mouse");
 }
 
 
@@ -2249,11 +2249,11 @@ void MouseBindingsScreen_Show(void) {
 void HotbarBindingsScreen_Show(void) {
 	static const cc_uint8 binds[] = { BIND_HOTBAR_1,BIND_HOTBAR_2,BIND_HOTBAR_3, BIND_HOTBAR_4,BIND_HOTBAR_5,BIND_HOTBAR_6, BIND_HOTBAR_7,BIND_HOTBAR_8,BIND_HOTBAR_9,
 										BIND_HOTBAR_LEFT, BIND_HOTBAR_RIGHT };
-	static const char* const descs[] = { "Slot #1","Slot #2","Slot #3", "Slot #4","Slot #5","Slot #6", "Slot #7","Slot #8","Slot #9", "Slot left","Slot right" };
+	static const char* const descs[] = { "Ranura 1","Ranura 2","Ranura 3", "Ranura 4","Ranura 5","Ranura 6", "Ranura 7","Ranura 8","Ranura 9", "Ranura izq.","Ranura der." };
 
 	KeyBindsScreen_Reset(Menu_SwitchBindsMouse, NULL, 260);
 	KeyBindsScreen_SetLayout(-140, 10, 6);
-	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Hotbar controls");
+	KeyBindsScreen_Show(Array_Elems(binds), binds, descs, "Controles de hotbar");
 }
 
 
@@ -2401,7 +2401,7 @@ static void MenuInputOverlay_ContextRecreated(void* screen) {
 
 	TextInputWidget_SetFont(&s->input, &s->textFont);
 	ButtonWidget_SetConst(&s->ok,      "OK",            &font);
-	ButtonWidget_SetConst(&s->Default, "Default value", &font);
+	ButtonWidget_SetConst(&s->Default, "Valor por defecto", &font);
 	Font_Free(&font);
 }
 
@@ -2686,8 +2686,8 @@ static void UrlWarningOverlay_ContextRecreated(void* screen) {
 
 	TextWidget_SetConst(&s->lbls[0], "&eEstas seguro de abrir este enlace?", &titleFont);
 	TextWidget_Set(&s->lbls[1],      &s->url,                                      &textFont);
-	TextWidget_SetConst(&s->lbls[2], "Tenga cuidado: los enlaces de extraños pueden ser sitios web que", &textFont);
-	TextWidget_SetConst(&s->lbls[3], " contienen virus o cosas que quizás no quieras abrir/ver.", &textFont);
+	TextWidget_SetConst(&s->lbls[2], "Cuidado: los enlaces de extranos pueden ser sitios web que", &textFont);
+	TextWidget_SetConst(&s->lbls[3], " contienen virus o cosas que quizas no quieras abrir/ver.", &textFont);
 
 	ButtonWidget_SetConst(&s->btns[0], "Si", &titleFont);
 	ButtonWidget_SetConst(&s->btns[1], "No",  &titleFont);
@@ -2849,10 +2849,10 @@ static void TexPackOverlay_ContextRecreated(void* screen) {
 	Gui_MakeTitleFont(&titleFont);
 	Gui_MakeBodyFont(&s->textFont);
 
-	TextWidget_SetConst(&s->lbls[0], s->deny  ? "&ePuede que te lo estés perdiendo." 
+	TextWidget_SetConst(&s->lbls[0], s->deny  ? "&ePuede que te lo estes perdiendo." 
 		: "Quieres descargar el paquete de texturas del servidor?", &titleFont);
 	TextWidget_SetConst(&s->lbls[1], !s->deny ? "URL de la textura:"
-		: "Los paquetes de texturas pueden desempeñar un papel vital en la apariencia de los mapas.", &s->textFont);
+		: "Los paquetes de texturas son vitales para la apariencia de los mapas.", &s->textFont);
 	TexPackOverlay_UpdateLine2(s);
 	TexPackOverlay_UpdateLine3(s);
 

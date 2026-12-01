@@ -782,13 +782,13 @@ static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 			GrO_GetViewDist,   GrO_SetViewDist, NULL);
 		MenuOptionsScreen_AddBool(s, "Luz suave",
 			GrO_GetSmooth,     GrO_SetSmooth,
-			"&eLa iluminación suave suaviza la iluminación y agrega un brillo menor a los bloques brillantes.\n" \
+			"&eLa luz suave suaviza la iluminacion y agrega un brillo menor a los bloques brillantes.\n" \
 			"&cNota: &eEsto puede reducir bastante el rendimiento.");
 		MenuOptionsScreen_AddEnum(s, "Modo de luz", LightingMode_Names, LIGHTING_MODE_COUNT,
 			GrO_GetLighting,   GrO_SetLighting,
 			"&eClassic: &fDos niveles de luz. Sol y sombra.\n" \
 			"    Excelente para rendimiento.\n" \
-			"&eFancy: &fMuestra más niveles de luz.\n" \
+			"&eFancy: &fMuestra mas niveles de luz.\n" \
 			"    Reduce demasiado el rendimiento.\n" \
 			"&cNota: &eEn multijugador, esto puede ser cambiado o bloqueado por el servidor.");
 			
@@ -811,7 +811,7 @@ static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 			GrO_GetMipmaps,    GrO_SetMipmaps, NULL);
 		}
 
-		MenuOptionsScreen_AddBool(s, "3D anagrifo",
+		MenuOptionsScreen_AddBool(s, "3D anaglifo",
 			ClO_GetAnaglyph,   ClO_SetAnaglyph, NULL);
 	};
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
@@ -1064,35 +1064,35 @@ static void HacksSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 		MenuOptionsScreen_AddNum(s,  "Multi. de velocidad", 
 			0.1f,   50, 10,
 			HS_GetSpeed,    HS_SetSpeed, NULL);
-		MenuOptionsScreen_AddBool(s, "Noclip de camara",
+		MenuOptionsScreen_AddBool(s, "Colision de camara",
 			HS_GetClipping, HS_SetClipping,
-			"&eIf &fON&e, then the third person cameras will limit\n" \
-			"&etheir zoom distance if they hit a solid block.");
-		MenuOptionsScreen_AddNum(s,  "Jump height",
+			"&eSi esta en &fSi&e, las camaras de tercera persona\n" \
+			"&elimitan su zoom si chocan con un bloque solido.");
+		MenuOptionsScreen_AddNum(s,  "Altura de salto",
 			0.1f, 2048, 1.233f,
 			HS_GetJump,     HS_SetJump,
-			"&eSets how many blocks high you can jump up.\n" \
-			"&eNote: You jump much higher when holding down the Speed key binding.");
-		MenuOptionsScreen_AddBool(s, "WoM style hacks",
+			"&eDefine a cuantos bloques de alto puedes saltar.\n" \
+			"&eNota: saltas mucho mas alto si mantienes la tecla de Velocidad.");
+		MenuOptionsScreen_AddBool(s, "Trucos estilo WoM",
 			HS_GetWOMHacks, HS_SetWOMHacks,
-			"&eIf &fON&e, gives you a triple jump which increases speed massively,\n" \
-			"&ealong with older noclip style. This is based on the \"World of Minecraft\"\n" \
-			"&eclassic client mod, which popularized hacks conventions and controls\n" \
-			"&ebefore ClassiCube was created.");
+			"&eSi esta en &fSi&e, da un triple salto que aumenta mucho la velocidad,\n" \
+			"&ejunto con el noclip antiguo. Se basa en el mod del cliente classic\n" \
+			"&e\"World of Minecraft\", que popularizo los trucos y controles\n" \
+			"&eantes de que existiera ClassiCube.");
 		
-		MenuOptionsScreen_AddBool(s, "Full block stepping",
+		MenuOptionsScreen_AddBool(s, "Pasos de bloque completo",
 			HS_GetFullStep, HS_SetFullStep, NULL);
 		MenuOptionsScreen_AddBool(s, "Liquidos como bloques",
 			HS_GetLiquids,  HS_SetLiquids, NULL);
-		MenuOptionsScreen_AddBool(s, "Pushback placing",
+		MenuOptionsScreen_AddBool(s, "Colocar con empuje",
 			HS_GetPushback, HS_SetPushback,
-			"&eIf &fON&e, placing blocks that intersect your own position cause\n" \
-			"&ethe block to be placed, and you to be moved out of the way.\n" \
-			"&fThis is mainly useful for quick pillaring/towering.");
-		MenuOptionsScreen_AddBool(s, "Noclip slide",
+			"&eSi esta en &fSi&e, al colocar bloques sobre tu posicion\n" \
+			"&ese coloca el bloque y te mueve fuera del camino.\n" \
+			"&fUtil para subir rapido haciendo pilares.");
+		MenuOptionsScreen_AddBool(s, "Deslizar en noclip",
 			HS_GetSlide,    HS_SetSlide,
-			"&eIf &fOFF&e, you will immediately stop when in noclip\n&emode and no movement keys are held down.");
-		MenuOptionsScreen_AddInt(s,  "Field of view", 
+			"&eSi esta en &fNo&e, te detienes al instante en modo noclip\n&esi no mantienes ninguna tecla de movimiento.");
+		MenuOptionsScreen_AddInt(s,  "Campo de vision", 
 			1,  179, 70,
 			HS_GetFOV,      HS_SetFOV, NULL);
 	}
@@ -1170,7 +1170,7 @@ static void MiscSettingsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 		MenuOptionsScreen_AddNum(s, "Masa de la camara",
 			1, 100, 20,
 			MiO_GetCameraMass, MiO_SetCameraMass,
-			"&eChange the smoothness of the smooth camera.");
+			"&eCambia la suavidad de la camara suave.");
 		MenuOptionsScreen_AddInt(s,  "Volumen de musica",
 			   0, 100,  DEFAULT_MUSIC_VOLUME,
 			MiO_GetMusic,     MiO_SetMusic, NULL);
@@ -1254,20 +1254,20 @@ static void    NA_SetOpts(cc_bool v) {
 static void NostalgiaAppearanceScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Classic hand model",
+		MenuOptionsScreen_AddBool(s, "Mano classic",
 			NA_GetHand,        NA_SetHand, NULL);
-		MenuOptionsScreen_AddBool(s, "Classic walk anim",
+		MenuOptionsScreen_AddBool(s, "Caminar classic",
 			NA_GetAnim,        NA_SetAnim, NULL);
-		MenuOptionsScreen_AddBool(s, "Classic chat",
+		MenuOptionsScreen_AddBool(s, "Chat classic",
 			NA_GetClassicChat, NA_SetClassicChat, NULL);
-		MenuOptionsScreen_AddBool(s, "Classic inventory",
+		MenuOptionsScreen_AddBool(s, "Inventario classic",
 			NA_GetClassicInv,  NA_SetClassicInv, NULL);
 			
-		MenuOptionsScreen_AddBool(s, "Classic GUI textures",
+		MenuOptionsScreen_AddBool(s, "Texturas GUI classic",
 			NA_GetGui,   NA_SetGui, NULL);
-		MenuOptionsScreen_AddBool(s, "Classic player list",
+		MenuOptionsScreen_AddBool(s, "Lista jug. classic",
 			NA_GetList,  NA_SetList, NULL);
-		MenuOptionsScreen_AddBool(s, "Classic options",
+		MenuOptionsScreen_AddBool(s, "Opciones classic",
 			NA_GetOpts,  NA_SetOpts, NULL);
 	}
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchNostalgia);
@@ -1324,24 +1324,24 @@ static void NF_SetVersion(struct ButtonWidget* btn, const cc_string* v) { }
 
 static struct TextWidget nostalgia_desc;
 static void NostalgiaScreen_RecreateExtra(struct MenuOptionsScreen* s) {
-	TextWidget_SetConst(&nostalgia_desc, "&eRequires restarting game to take full effect", &s->textFont);
+	TextWidget_SetConst(&nostalgia_desc, "&eRequiere reiniciar el juego para aplicar", &s->textFont);
 }
 
 static void NostalgiaFunctionalityScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
-		MenuOptionsScreen_AddBool(s, "Use server textures",
+		MenuOptionsScreen_AddBool(s, "Usar texturas del servidor",
 			NF_GetTexs,    NF_SetTexs, NULL);
-		MenuOptionsScreen_AddBool(s, "Allow custom blocks",
+		MenuOptionsScreen_AddBool(s, "Permitir bloques custom",
 			NF_GetCustom,  NF_SetCustom, NULL);
 			
-		MenuOptionsScreen_AddBool(s, "Non-classic features",
+		MenuOptionsScreen_AddBool(s, "Funciones no classic",
 			NF_GetCPE,     NF_SetCPE, NULL);
-		MenuOptionsScreen_AddButton(s, "Game version", NostalgiaScreen_Version,
+		MenuOptionsScreen_AddButton(s, "Version del juego", NostalgiaScreen_Version,
 			NF_GetVersion, NF_SetVersion,
-			"&eNote that support for versions earlier than 0.30 is incomplete.\n" \
+			"&eNota: el soporte para versiones menores a 0.30 es incompleto.\n" \
 			"\n" \
-			"&cNote that some servers only support 0.30 game version");
+			"&cNota: algunos servidores solo soportan la version 0.30");
 	}
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchNostalgia);
 	s->DoRecreateExtra = NostalgiaScreen_RecreateExtra;
@@ -1355,4 +1355,3 @@ static void NostalgiaFunctionalityScreen_InitWidgets(struct MenuOptionsScreen* s
 void NostalgiaFunctionalityScreen_Show(void) {
 	MenuOptionsScreen_Show(NostalgiaFunctionalityScreen_InitWidgets);
 }
-

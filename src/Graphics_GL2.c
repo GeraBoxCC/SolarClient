@@ -316,9 +316,9 @@ static void ShaderFailed(GLint shader) {
 	if (temp > 1) {
 		glGetShaderInfoLog(shader, 2047, NULL, logInfo);
 		logInfo[2047] = '\0';
-		Window_ShowDialog("Failed to compile shader", logInfo);
+		Window_ShowDialog("Error al compilar shader", logInfo);
 	}
-	Process_Abort("Failed to compile shader");
+	Process_Abort("Error al compilar shader");
 }
 
 /* Tries to compile vertex and fragment shaders, then link into an OpenGL program */
@@ -387,9 +387,9 @@ static void CompileProgram(struct GLShader* shader) {
 	if (temp > 0) {
 		glGetProgramInfoLog(program, 2047, NULL, tmpBuffer);
 		tmpBuffer[2047] = '\0';
-		Window_ShowDialog("Failed to compile program", tmpBuffer);
+		Window_ShowDialog("Error al compilar programa", tmpBuffer);
 	}
-	Process_Abort("Failed to compile program");
+	Process_Abort("Error al compilar programa");
 }
 
 /* Marks a uniform as changed on all programs */
@@ -566,13 +566,13 @@ static void GLBackend_Init(void) {
     // OpenGL 1.x.. will likely either not work or perform poorly
     cc_string str; char strBuffer[1024];
     String_InitArray_NT(str, strBuffer);
-    String_Format2(&str,"Modern OpenGL build requires at least OpenGL 2.0\n" \
-                        "Your system only supports OpenGL %i.%i however\n\n" \
-                        "As such ClassiCube will likely perform poorly or not work\n" \
-                        "It is recommended you use the Normal OpenGL build instead\n",
+    String_Format2(&str,"La version OpenGL moderna requiere OpenGL 2.0 o mayor\n" \
+                        "Tu sistema solo soporta OpenGL %i.%i\n\n" \
+                        "Por eso ClassiCube puede ir mal o no funcionar\n" \
+                        "Se recomienda usar la version OpenGL normal\n",
                         &major, &minor);
     strBuffer[str.length] = '\0';
-    Window_ShowDialog("Compatibility warning", strBuffer);
+    Window_ShowDialog("Aviso de compatibilidad", strBuffer);
 #endif
 }
 
@@ -622,9 +622,9 @@ cc_bool Gfx_WarnIfNecessary(void) {
 	cc_string renderer = String_FromReadonly((const char*)glGetString(GL_RENDERER));
 
 	if (String_ContainsConst(&renderer, "llvmpipe")) {
-		Chat_AddRaw("&cSoftware rendering is being used, performance will greatly suffer.");
-		Chat_AddRaw("&cVSync may also not work.");
-		Chat_AddRaw("&cYou may need to install video card drivers.");
+		Chat_AddRaw("&cSe usa render por software, el rendimiento sera muy malo.");
+		Chat_AddRaw("&cPuede que VSync tampoco funcione.");
+		Chat_AddRaw("&cPuede que necesites instalar drivers de video.");
 		return true;
 	}
 	return false;

@@ -117,7 +117,7 @@ static void Hotkeys_AddNewHotkey(int trigger, cc_uint8 modifiers, const cc_strin
 	hKey.flags   = flags;
 
 	if (HotkeysText.count == HOTKEYS_MAX_COUNT) {
-		Chat_AddRaw("&cCannot define more than 256 hotkeys");
+		Chat_AddRaw("&cNo puedes definir mas de 256 hotkeys");
 		return;
 	}
 
@@ -556,9 +556,9 @@ static cc_bool InputHandler_IsShutdown(int key) {
 static void InputHandler_Toggle(int key, cc_bool* target, const char* enableMsg, const char* disableMsg) {
 	*target = !(*target);
 	if (*target) {
-		Chat_Add2("%c. &ePress &a%c &eto disable.",   enableMsg,  Input_DisplayNames[key]);
+		Chat_Add2("%c. &ePresiona &a%c &epara desactivar.",   enableMsg,  Input_DisplayNames[key]);
 	} else {
-		Chat_Add2("%c. &ePress &a%c &eto re-enable.", disableMsg, Input_DisplayNames[key]);
+		Chat_Add2("%c. &ePresiona &a%c &epara reactivar.", disableMsg, Input_DisplayNames[key]);
 	}
 }
 
@@ -665,8 +665,8 @@ static cc_bool BindTriggered_SmoothCamera(int key, struct InputDevice* device) {
 	if (Gui.InputGrab) return false;
 	
 	InputHandler_Toggle(key, &Camera.Smooth,
-		"  &eSmooth camera is &aenabled",
-		"  &eSmooth camera is &cdisabled");
+		"  &eCamara suave &aactivada",
+		"  &eCamara suave &cdesactivada");
 	return true;
 }
 
@@ -674,8 +674,8 @@ static cc_bool BindTriggered_AxisLines(int key, struct InputDevice* device) {
 	if (Gui.InputGrab) return false;
 	
 	InputHandler_Toggle(key, &AxisLinesRenderer_Enabled,
-		"  &eAxis lines (&4X&e, &2Y&e, &1Z&e) now show",
-		"  &eAxis lines no longer show");
+		"  &eEjes (&4X&e, &2Y&e, &1Z&e) visibles",
+		"  &eEjes ocultos");
 	return true;
 } 
 
@@ -683,8 +683,8 @@ static cc_bool BindTriggered_AutoRotate(int key, struct InputDevice* device) {
 	if (Gui.InputGrab) return false;
 	
 	InputHandler_Toggle(key, &AutoRotate_Enabled,
-		"  &eAuto rotate is &aenabled",
-		"  &eAuto rotate is &cdisabled");
+		"  &eAuto-rotar &aactivado",
+		"  &eAuto-rotar &cdesactivado");
 	return true;
 }
 
@@ -721,8 +721,8 @@ static cc_bool BindTriggered_BreakLiquids(int key, struct InputDevice* device) {
 	if (Gui.InputGrab) return false;
 	
 	InputHandler_Toggle(key, &Game_BreakableLiquids,
-		"  &eBreakable liquids is &aenabled",
-		"  &eBreakable liquids is &cdisabled");
+		"  &eLiquidos rompibles &aactivados",
+		"  &eLiquidos rompibles &cdesactivados");
 	return true;
 }
 

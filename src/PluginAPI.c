@@ -24,19 +24,19 @@ static void LoadPlugin(const cc_string* path, void* obj, int isDirectory) {
 	if (sizeof(void*) == 8 && String_ContainsConst(path, "_32.")) return;
 
 	lib = DynamicLib_Load2(path);
-	if (!lib) { Logger_DynamicLibWarn("loading", path); return; }
+	if (!lib) { Logger_DynamicLibWarn("Cargando", path); return; }
 
 	verSym  = DynamicLib_Get2(lib, "Plugin_ApiVersion");
-	if (!verSym)  { Logger_DynamicLibWarn("getting version of", path); return; }
+	if (!verSym)  { Logger_DynamicLibWarn("Obteniendo version de", path); return; }
 	compSym = DynamicLib_Get2(lib, "Plugin_Component");
-	if (!compSym) { Logger_DynamicLibWarn("initing", path); return; }
+	if (!compSym) { Logger_DynamicLibWarn("Iniciando", path); return; }
 
 	ver = *((int*)verSym);
 	if (ver < GAME_API_VER) {
-		Chat_Add1("&c%s plugin is outdated! Try getting a more recent version.", path);
+		Chat_Add1("&cEl plugin %s esta desactualizado! Consigue una version mas reciente.", path);
 		return;
 	} else if (ver > GAME_API_VER) {
-		Chat_Add1("&cYour game is too outdated to use %s plugin! Try updating it.", path);
+		Chat_Add1("&cTu juego es muy viejo para el plugin %s! Actualizalo.", path);
 		return;
 	}
 
@@ -49,9 +49,8 @@ void Plugins_LoadAll(void) {
 
 	Utils_EnsureDirectory("plugins");
 	res = Directory_Enum(&dir, NULL, LoadPlugin);
-	if (res) Logger_SysWarn(res, "enumerating plugins directory");
+	if (res) Logger_SysWarn(res, "Listando carpeta de plugins");
 }
 #else
 void Plugins_LoadAll(void) { }
 #endif
-
