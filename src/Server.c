@@ -396,7 +396,7 @@ static void MPConnection_SendChat(const cc_string* text) {
 
 static void MPConnection_Disconnect(void) {
 	static const cc_string title  = String_FromConst("Desconectado.");
-	static const cc_string reason = String_FromConst("Perdiste la senal con el servidor.");
+	static const cc_string reason = String_FromConst("Perdiste la conexion con el servidor.");
 	Game_Disconnect(&title, &reason);
 }
 
