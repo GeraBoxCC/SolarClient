@@ -3106,7 +3106,7 @@ void ImageOverlay_Show(const cc_string* url) {
 *---------------------------------------------------ScreenshotPreview-----------------------------------------------------*
 *#########################################################################################################################*/
 #define GUI_PRIORITY_SSHOTPREVIEW 16
-#define SSHOT_SHOW_SECS   15.0
+#define SSHOT_SHOW_SECS   5.0
 #define SSHOT_ANIM_SECS   0.5
 #define SSHOT_TEX_SIZE    256
 #define SSHOT_MAX_VISIBLE 3

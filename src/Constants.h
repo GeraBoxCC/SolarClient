@@ -6,14 +6,14 @@ Copyright 2014-2025 ClassiCube | Licensed under BSD-3
 */
 
 #define GAME_MAX_CMDARGS 5
-#define GAME_APP_VER "1.0"
+#define GAME_APP_VER "1.1"
 
 
-#define GAME_APP_NAME  "SolarClient 1.0"
+#define GAME_APP_NAME  "SolarClient 1.1"
 #if defined CC_BUILD_WEB
 #define GAME_APP_TITLE "SolarClient"
 #else
-#define GAME_APP_TITLE "SolarClient 1.0"
+#define GAME_APP_TITLE "SolarClient 1.1"
 #endif
 
 /* Max number of characters classic strings can have */
@@ -82,6 +82,10 @@ enum SKIN_TYPE { SKIN_64x32, SKIN_64x64, SKIN_64x64_SLIM, SKIN_INVALID = 0xF0 };
 #define RESOURCE_SERVER "http://static.classicube.net"
 /* Webpage where users can register for a new account */
 #define REGISTERNEW_URL "https://www.classicube.net/acc/register/"
+/* Servidor para los íconos de dispositivos */
+#define DEVICE_ICONS "https://elmichiyt.github.io/classicube/icon-device"
+/* Canal de PluginMessages para avisar el dispositivo de cada jugador (ver plugin SolarDevices del servidor) */
+#define DEVICE_PM_CHANNEL 215
 
 #define DEFAULT_USERNAME "Singleplayer"
 #endif
