@@ -65,8 +65,9 @@ void UrlWarningOverlay_Show(const cc_string* url);
 cc_bool LinkImage_IsImageUrl(const cc_string* url);
 /* Muestra la imagen de la URL a pantalla completa, con boton para cerrar */
 void ImageOverlay_Show(const cc_string* url);
-/* Revisa un mensaje del chat y muestra una vista previa si tiene un enlace a una imagen */
-void LinkPreview_OnChat(const cc_string* msg);
+/* Muestra una vista previa pequena de la captura guardada en path (con animacion) */
+/* Devuelve false si no se pudo mostrar */
+cc_bool ScreenshotPreview_Show(const cc_string* path);
 void TexIdsOverlay_Show(void);
 void TexPackOverlay_Show(const cc_string* url);
 #ifdef CC_BUILD_TOUCH

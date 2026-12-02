@@ -402,11 +402,20 @@ static cc_bool CheckIsFree(BlockID block) {
 	return true;
 }
 
+/* Inicia el golpe de mano del jugador en tercera persona (solo si no esta ya a mitad de uno) */
+static void InputHandler_StartSwing(void) {
+	struct Entity* e = &Entities.CurPlayer->Base;
+	double elapsed = Game.Time - e->SwingStart;
+	if (elapsed < 0.15 && elapsed >= 0.0) return;
+	e->SwingStart = Game.Time;
+}
+
 static void InputHandler_DeleteBlock(void) {
 	IVec3 pos;
 	BlockID old;
 	/* always play delete animations, even if we aren't deleting a block */
 	HeldBlockRenderer_ClickAnim(true);
+	InputHandler_StartSwing();
 
 	pos = Game_SelectedPos.pos;
 	if (!Game_SelectedPos.valid || !World_Contains(pos.x, pos.y, pos.z)) return;
@@ -437,6 +446,7 @@ static void InputHandler_PlaceBlock(void) {
 
 	if (!CheckIsFree(block)) return;
 
+	InputHandler_StartSwing();
 	Game_ChangeBlock(pos.x, pos.y, pos.z, block);
 	Event_RaiseBlock(&UserEvents.BlockChanged, pos, old, block);
 }

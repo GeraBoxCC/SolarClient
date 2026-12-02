@@ -2654,20 +2654,20 @@ void TexIdsOverlay_Show(void) {
 /*########################################################################################################################*
 *-------------------------------------------------------LinkImage---------------------------------------------------------*
 *#########################################################################################################################*/
-#define LINKIMG_MAX_BYTES   (4 * 1024 * 1024)
-#define LINKIMG_MAX_PIXELS  (8 * 1000 * 1000)
-#define LINKIMG_MAX_TEXSIZE 2048
-#define LINKIMG_THUMB_SIZE  96
-#define LINKIMG_THUMB_SECS  20
-#define GUI_PRIORITY_LINKPREVIEW 16
+#define LINKIMG_MAX_BYTES   (32 * 1024 * 1024)
+#define LINKIMG_MAX_PIXELS  (64 * 1000 * 1000)
 
-enum LinkImageState { LINKIMG_NONE, LINKIMG_HEAD, LINKIMG_LOADING, LINKIMG_READY, LINKIMG_FAILED };
+enum LinkImageState {
+	LINKIMG_NONE, LINKIMG_HEAD, LINKIMG_LOADING, LINKIMG_READY,
+	LINKIMG_TOOBIG, LINKIMG_NOSHOW, LINKIMG_FAILED
+};
 
 static struct LinkImage {
 	int state, reqID;
 	int width, height;
 	GfxResourceID tex;
-	double readyAt;
+	cc_uint8* data;
+	cc_uint32 size;
 	cc_string url;
 	char _urlBuffer[MAX_URL_LEN];
 } linkImg;
@@ -2690,6 +2690,10 @@ static void LinkImage_Free(void) {
 		Http_TryCancel(linkImg.reqID);
 	}
 	Gfx_DeleteTexture(&linkImg.tex);
+	Mem_Free(linkImg.data);
+
+	linkImg.data   = NULL;
+	linkImg.size   = 0;
 	linkImg.state  = LINKIMG_NONE;
 	linkImg.width  = 0;
 	linkImg.height = 0;
@@ -2715,22 +2719,25 @@ static int LinkImage_Pow2(int value) {
 	return p;
 }
 
-/* Convierte la imagen a un tamano potencia de 2 (se vuelve a estirar al dibujarla) */
+static int LinkImage_MaxTexWidth(void)  { return Gfx.MaxTexWidth  ? Gfx.MaxTexWidth  : 2048; }
+static int LinkImage_MaxTexHeight(void) { return Gfx.MaxTexHeight ? Gfx.MaxTexHeight : 2048; }
+
+/* Crea la textura de la imagen, intentando mantener su tamano original */
 static cc_bool LinkImage_MakeTexture(struct Bitmap* src) {
 	struct Bitmap dst;
 	BitmapCol* srcRow;
 	BitmapCol* dstRow;
 	int dw, dh, x, y, sx, sy;
 
+	if (Gfx_CheckTextureSize(src->width, src->height, TEXTURE_FLAG_NONPOW2)) {
+		linkImg.tex = Gfx_CreateTexture(src, TEXTURE_FLAG_MANAGED | TEXTURE_FLAG_NONPOW2 | TEXTURE_FLAG_BILINEAR, false);
+		return linkImg.tex != 0;
+	}
+
+	/* La GPU no soporta tamanos no potencia de 2, se estira a potencia de 2 */
+	/* (al dibujarla se vuelve a estirar a su proporcion original) */
 	dw = LinkImage_Pow2(src->width);
 	dh = LinkImage_Pow2(src->height);
-	if (dw > LINKIMG_MAX_TEXSIZE) dw = LINKIMG_MAX_TEXSIZE;
-	if (dh > LINKIMG_MAX_TEXSIZE) dh = LINKIMG_MAX_TEXSIZE;
-
-	while (!Gfx_CheckTextureSize(dw, dh, 0) && (dw > 16 || dh > 16)) {
-		if (dw > 16) dw >>= 1;
-		if (dh > 16) dh >>= 1;
-	}
 	if (!Gfx_CheckTextureSize(dw, dh, 0)) return false;
 
 	Bitmap_Allocate(&dst, dw, dh);
@@ -2753,6 +2760,7 @@ static cc_bool LinkImage_MakeTexture(struct Bitmap* src) {
 }
 
 static void LinkImage_Poll(void) {
+	static const cc_uint8 pngSig[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
 	struct HttpRequest item;
 	struct Stream mem;
 	struct Bitmap bmp;
@@ -2776,61 +2784,89 @@ static void LinkImage_Poll(void) {
 	if (linkImg.state != LINKIMG_LOADING) return;
 	if (!Http_GetResult(linkImg.reqID, &item)) return;
 
-	if (!item.success || item.size < 24 || item.size > LINKIMG_MAX_BYTES) {
+	if (!item.success || item.size < 24 || item.size > LINKIMG_MAX_BYTES || !Mem_Equal(item.data, pngSig, 8)) {
 		HttpRequest_Free(&item);
 		linkImg.state = LINKIMG_FAILED;
 		return;
 	}
 
-	/* Ancho y alto estan en el chunk IHDR, se revisan antes de decodificar */
-	w = Mem_ReadU32_BE(item.data + 16);
-	h = Mem_ReadU32_BE(item.data + 20);
-	if (!w || !h || w > 16384 || h > 16384 || (cc_uint64)w * h > LINKIMG_MAX_PIXELS) {
+	/* Se guarda una copia del archivo, para poder guardarlo en disco despues */
+	linkImg.data = (cc_uint8*)Mem_TryAlloc(item.size, 1);
+	if (!linkImg.data) {
 		HttpRequest_Free(&item);
 		linkImg.state = LINKIMG_FAILED;
 		return;
 	}
-
-	Stream_ReadonlyMemory(&mem, item.data, item.size);
-	res = Png_Decode(&bmp, &mem);
+	Mem_Copy(linkImg.data, item.data, item.size);
+	linkImg.size = item.size;
 	HttpRequest_Free(&item);
 
-	if (res) {
-		Mem_Free(bmp.scan0);
-		linkImg.state = LINKIMG_FAILED;
+	/* Ancho y alto estan en el chunk IHDR, se revisan antes de decodificar */
+	w = Mem_ReadU32_BE(linkImg.data + 16);
+	h = Mem_ReadU32_BE(linkImg.data + 20);
+	linkImg.width  = (int)w;
+	linkImg.height = (int)h;
+
+	if (!w || !h) {
+		linkImg.state = LINKIMG_NOSHOW;
+		return;
+	}
+	if (w > (cc_uint32)LinkImage_MaxTexWidth() || h > (cc_uint32)LinkImage_MaxTexHeight() || (cc_uint64)w * h > LINKIMG_MAX_PIXELS) {
+		linkImg.state = LINKIMG_TOOBIG;
 		return;
 	}
 
-	linkImg.width  = bmp.width;
-	linkImg.height = bmp.height;
-	if (LinkImage_MakeTexture(&bmp)) {
-		linkImg.state   = LINKIMG_READY;
-		linkImg.readyAt = Game.Time;
-	} else {
-		linkImg.state   = LINKIMG_FAILED;
+	Stream_ReadonlyMemory(&mem, linkImg.data, linkImg.size);
+	res = Png_Decode(&bmp, &mem);
+	if (res) {
+		Mem_Free(bmp.scan0);
+		linkImg.state = LINKIMG_NOSHOW;
+		return;
 	}
+
+	linkImg.state = LinkImage_MakeTexture(&bmp) ? LINKIMG_READY : LINKIMG_TOOBIG;
 	Mem_Free(bmp.scan0);
 }
 
-static void LinkImage_DrawFit(int x, int y, int maxW, int maxH, float maxScale) {
+static void LinkImage_DrawTexture(GfxResourceID id, int x, int y, int w, int h) {
 	struct Texture tex;
-	float scale;
-	int w, h;
-
-	scale = min(maxW / (float)linkImg.width, maxH / (float)linkImg.height);
-	if (scale > maxScale) scale = maxScale;
-	w = max(1, (int)(linkImg.width  * scale));
-	h = max(1, (int)(linkImg.height * scale));
-
-	tex.ID = linkImg.tex;
-	tex.x  = x + (maxW - w) / 2; tex.width  = w;
-	tex.y  = y + (maxH - h) / 2; tex.height = h;
+	tex.ID = id;
+	tex.x  = x; tex.width  = w;
+	tex.y  = y; tex.height = h;
 	tex.uv.u1 = 0.0f; tex.uv.u2 = UV2_Scale;
 	tex.uv.v1 = 0.0f; tex.uv.v2 = UV2_Scale;
 
-	Gfx_Draw2DFlat(tex.x - 2, tex.y - 2, w + 4, h + 4, PackedCol_Make(255, 255, 255, 255));
+	Gfx_Draw2DFlat(x - 2, y - 2, w + 4, h + 4, PackedCol_Make(255, 255, 255, 255));
 	Gfx_SetVertexFormat(VERTEX_FORMAT_TEXTURED);
 	Texture_Render(&tex);
+}
+
+/* Genera un nombre de archivo a partir de la URL */
+static void LinkImage_FileName(cc_string* name) {
+	cc_string path = linkImg.url, file;
+	int i;
+	char c;
+
+	i = String_IndexOf(&path, '?');
+	if (i >= 0) path.length = i;
+	i = String_IndexOf(&path, '#');
+	if (i >= 0) path.length = i;
+
+	i = String_LastIndexOf(&path, '/');
+	file = i >= 0 ? String_UNSAFE_SubstringAt(&path, i + 1) : path;
+	i = String_LastIndexOf(&file, '.');
+	if (i > 0) file.length = i;
+
+	for (i = 0; i < file.length && name->length < 40; i++)
+	{
+		c = file.buffer[i];
+		if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_') {
+			String_Append(name, c);
+		} else {
+			String_Append(name, '_');
+		}
+	}
+	if (!name->length) String_AppendConst(name, "imagen");
 }
 
 
@@ -2840,24 +2876,129 @@ static void LinkImage_DrawFit(int x, int y, int maxW, int maxH, float maxScale) 
 static struct ImageOverlay {
 	Screen_Body
 	int lastState;
-	struct ButtonWidget close;
-	struct TextWidget title, status;
-	struct Widget* __widgets[3];
+	struct ButtonWidget save, browser, close;
+	struct TextWidget title, status, hint;
+	cc_string msg;
+	char _msgBuffer[STRING_SIZE];
+	struct Widget* __widgets[6];
 } ImageOverlay;
+
+static void ImageOverlay_UpdateStatus(struct ImageOverlay* s);
 
 static void ImageOverlay_Close(void* screen, void* b) {
 	Gui_Remove((struct Screen*)screen);
 }
 
+static void ImageOverlay_Browser(void* screen, void* b) {
+	struct ImageOverlay* s = (struct ImageOverlay*)screen;
+	cc_result res;
+	s->msg.length = 0;
+
+	if (!Process_OpenSupported) {
+		String_AppendConst(&s->msg, "&cNo se puede abrir el navegador aqui");
+	} else {
+		res = Process_StartOpen(&linkImg.url);
+		if (res) Logger_SimpleWarn2(res, "abriendo URL en el navegador", &linkImg.url);
+		else String_AppendConst(&s->msg, "&aAbierta en el navegador");
+	}
+	ImageOverlay_UpdateStatus(s);
+}
+
+static void ImageOverlay_Save(void* screen, void* b) {
+	struct ImageOverlay* s = (struct ImageOverlay*)screen;
+	cc_string name; char nameBuffer[STRING_SIZE];
+	cc_string path; char pathBuffer[FILENAME_SIZE];
+	cc_filepath raw;
+	struct Stream stream;
+	cc_result res;
+	int i;
+
+	s->msg.length = 0;
+	if (!linkImg.data) {
+		String_AppendConst(&s->msg, "&cNo hay imagen para guardar");
+		ImageOverlay_UpdateStatus(s); return;
+	}
+	if (!Utils_EnsureDirectory("images")) {
+		String_AppendConst(&s->msg, "&cNo se pudo crear la carpeta images");
+		ImageOverlay_UpdateStatus(s); return;
+	}
+
+	String_InitArray(name, nameBuffer);
+	LinkImage_FileName(&name);
+
+	/* Si ya existe un archivo con ese nombre, se le agrega un numero */
+	for (i = 0; i < 1000; i++)
+	{
+		String_InitArray(path, pathBuffer);
+		if (i == 0) {
+			String_Format1(&path, "images/%s.png", &name);
+		} else {
+			String_Format2(&path, "images/%s-%i.png", &name, &i);
+		}
+		Platform_EncodePath(&raw, &path);
+		if (!File_Exists(&raw)) break;
+	}
+
+	res = Stream_CreatePath(&stream, &raw);
+	if (res) {
+		Logger_IOWarn2(res, "Creando", &raw);
+		String_AppendConst(&s->msg, "&cNo se pudo guardar la imagen");
+		ImageOverlay_UpdateStatus(s); return;
+	}
+
+	res = Stream_Write(&stream, linkImg.data, linkImg.size);
+	if (res) {
+		Logger_IOWarn2(res, "Guardando en", &raw);
+		stream.Close(&stream);
+		String_AppendConst(&s->msg, "&cNo se pudo guardar la imagen");
+		ImageOverlay_UpdateStatus(s); return;
+	}
+
+	res = stream.Close(&stream);
+	if (res) Logger_IOWarn2(res, "Cerrando", &raw);
+
+	String_Format1(&s->msg, "&aGuardada en %s", &path);
+	ImageOverlay_UpdateStatus(s);
+}
+
+static void ImageOverlay_Layout(void* screen) {
+	struct ImageOverlay* s = (struct ImageOverlay*)screen;
+	cc_bool showing = linkImg.state == LINKIMG_READY;
+
+	Widget_SetLocation(&s->title, ANCHOR_CENTRE, ANCHOR_MIN, 0, 15);
+	if (showing) {
+		/* el mensaje va abajo para no tapar la imagen */
+		Widget_SetLocation(&s->status, ANCHOR_CENTRE, ANCHOR_MAX, 0, 75);
+		Widget_SetLocation(&s->hint,   ANCHOR_CENTRE, ANCHOR_MAX, 0, 100);
+	} else {
+		Widget_SetLocation(&s->status, ANCHOR_CENTRE, ANCHOR_CENTRE, 0, -15);
+		Widget_SetLocation(&s->hint,   ANCHOR_CENTRE, ANCHOR_CENTRE, 0,  15);
+	}
+
+	Widget_SetLocation(&s->save,    ANCHOR_CENTRE, ANCHOR_MAX, -170, 25);
+	Widget_SetLocation(&s->browser, ANCHOR_CENTRE, ANCHOR_MAX,    0, 25);
+	Widget_SetLocation(&s->close,   ANCHOR_CENTRE, ANCHOR_MAX,  170, 25);
+}
+
 static void ImageOverlay_UpdateStatus(struct ImageOverlay* s) {
 	struct FontDesc font;
-	cc_string str; char strBuffer[STRING_SIZE];
-	String_InitArray(str, strBuffer);
+	cc_string str;  char strBuffer[STRING_SIZE];
+	cc_string hint; char hintBuffer[STRING_SIZE];
+	String_InitArray(str,  strBuffer);
+	String_InitArray(hint, hintBuffer);
 
 	switch (linkImg.state)
 	{
 	case LINKIMG_READY:
 		String_Format2(&str, "%i x %i", &linkImg.width, &linkImg.height);
+		break;
+	case LINKIMG_TOOBIG:
+		String_Format2(&str, "&eLa imagen (%i x %i) es muy grande para tu GPU", &linkImg.width, &linkImg.height);
+		String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
+		break;
+	case LINKIMG_NOSHOW:
+		String_AppendConst(&str,  "&eNo se puede mostrar esta imagen");
+		String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
 		break;
 	case LINKIMG_FAILED:
 		String_AppendConst(&str, "&cNo se pudo cargar la imagen");
@@ -2867,11 +3008,18 @@ static void ImageOverlay_UpdateStatus(struct ImageOverlay* s) {
 		break;
 	}
 
+	/* un mensaje de Guardar/Navegador reemplaza al texto normal */
+	if (s->msg.length) {
+		str = s->msg;
+		hint.length = 0;
+	}
+
 	Gui_MakeBodyFont(&font);
-	TextWidget_Set(&s->status, &str, &font);
+	ImageOverlay_Layout(s);
+	TextWidget_Set(&s->status, &str,  &font);
+	TextWidget_Set(&s->hint,   &hint, &font);
 	Font_Free(&font);
 
-	Widget_Layout(&s->status);
 	s->lastState = linkImg.state;
 	s->dirty     = true;
 }
@@ -2889,26 +3037,33 @@ static void ImageOverlay_ContextRecreated(void* screen) {
 
 	Gui_MakeTitleFont(&titleFont);
 	TextWidget_SetConst(&s->title, "Vista de imagen", &titleFont);
-	ButtonWidget_SetConst(&s->close, "Cerrar", &titleFont);
+	ButtonWidget_SetConst(&s->save,    "Guardar",   &titleFont);
+	ButtonWidget_SetConst(&s->browser, "Navegador", &titleFont);
+	ButtonWidget_SetConst(&s->close,   "Cerrar",    &titleFont);
 	Font_Free(&titleFont);
 
 	ImageOverlay_UpdateStatus(s);
 }
 
-static void ImageOverlay_Layout(void* screen) {
-	struct ImageOverlay* s = (struct ImageOverlay*)screen;
-	Widget_SetLocation(&s->title,  ANCHOR_CENTRE, ANCHOR_MIN, 0, 15);
-	Widget_SetLocation(&s->status, ANCHOR_CENTRE, ANCHOR_MAX, 0, 75);
-	Widget_SetLocation(&s->close,  ANCHOR_CENTRE, ANCHOR_MAX, 0, 25);
-}
-
 static void ImageOverlay_Render(void* screen, float delta) {
+	int ax, ay, aw, ah, w, h;
+	float scale;
+
 	MenuScreen_Render2(screen, delta);
 	if (linkImg.state != LINKIMG_READY) return;
 
-	LinkImage_DrawFit(Display_ScaleX(20), Display_ScaleY(55),
-					  max(16, Window_UI.Width  - Display_ScaleX(40)),
-					  max(16, Window_UI.Height - Display_ScaleY(175)), 4.0f);
+	/* area disponible entre el titulo y los botones */
+	ax = Display_ScaleX(20);
+	ay = Display_ScaleY(55);
+	aw = max(16, Window_UI.Width  - Display_ScaleX(40));
+	ah = max(16, Window_UI.Height - Display_ScaleY(175));
+
+	scale = min(aw / (float)linkImg.width, ah / (float)linkImg.height);
+	if (scale > 4.0f) scale = 4.0f;
+	w = max(1, (int)(linkImg.width  * scale));
+	h = max(1, (int)(linkImg.height * scale));
+
+	LinkImage_DrawTexture(linkImg.tex, ax + (aw - w) / 2, ay + (ah - h) / 2, w, h);
 }
 
 static void ImageOverlay_Init(void* screen) {
@@ -2920,7 +3075,10 @@ static void ImageOverlay_Init(void* screen) {
 
 	TextWidget_Add(s, &s->title);
 	TextWidget_Add(s, &s->status);
-	ButtonWidget_Add(s, &s->close, 160, ImageOverlay_Close);
+	TextWidget_Add(s, &s->hint);
+	ButtonWidget_Add(s, &s->save,    160, ImageOverlay_Save);
+	ButtonWidget_Add(s, &s->browser, 160, ImageOverlay_Browser);
+	ButtonWidget_Add(s, &s->close,   160, ImageOverlay_Close);
 
 	s->maxVertices = Screen_CalcDefaultMaxVertices(s);
 }
@@ -2940,10 +3098,9 @@ static const struct ScreenVTABLE ImageOverlay_VTABLE = {
 };
 void ImageOverlay_Show(const cc_string* url) {
 	struct ImageOverlay* s = &ImageOverlay;
-	if (linkImg.state == LINKIMG_NONE || linkImg.state == LINKIMG_FAILED || !String_Equals(&linkImg.url, url)) {
-		LinkImage_Request(url);
-	}
+	LinkImage_Request(url);
 
+	String_InitArray(s->msg, s->_msgBuffer);
 	s->grabsInput = true;
 	s->closable   = true;
 	s->VTABLE     = &ImageOverlay_VTABLE;
@@ -2952,92 +3109,146 @@ void ImageOverlay_Show(const cc_string* url) {
 
 
 /*########################################################################################################################*
-*------------------------------------------------------LinkPreview--------------------------------------------------------*
+*---------------------------------------------------ScreenshotPreview-----------------------------------------------------*
 *#########################################################################################################################*/
-static struct LinkPreviewScreen { Screen_Body } LinkPreviewScreen;
+#define GUI_PRIORITY_SSHOTPREVIEW 16
+#define SSHOT_SHOW_SECS 15.0
+#define SSHOT_ANIM_SECS 0.5
+#define SSHOT_TEX_SIZE  256
 
-static cc_bool LinkPreview_GetRect(int* x, int* y, int* w, int* h) {
+static struct ScreenshotPreview {
+	Screen_Body
+	GfxResourceID tex;
+	int width, height;
+	double startAt;
+} ScreenshotPreview;
+
+static cc_bool ScreenshotPreview_GetRect(int* x, int* y, int* w, int* h) {
+	struct ScreenshotPreview* s = &ScreenshotPreview;
+	double t = Game.Time - s->startAt, p;
 	float scale;
-	int size;
-	if (linkImg.state != LINKIMG_READY) return false;
-	if (Game.Time - linkImg.readyAt > LINKIMG_THUMB_SECS) return false;
-	if (Gui_GetScreen(GUI_PRIORITY_URLWARNING) == (struct Screen*)&ImageOverlay) return false;
+	int maxW, maxH, margin, shift;
 
-	size  = Display_ScaleX(LINKIMG_THUMB_SIZE);
-	scale = min(size / (float)linkImg.width, size / (float)linkImg.height);
-	if (scale > 2.0f) scale = 2.0f;
+	if (!s->tex || t < 0 || t >= SSHOT_SHOW_SECS) return false;
 
-	*w = max(1, (int)(linkImg.width  * scale));
-	*h = max(1, (int)(linkImg.height * scale));
-	*x = Window_UI.Width - *w - Display_ScaleX(12);
-	*y = Display_ScaleY(12);
+	maxW  = min(Display_ScaleX(220), Window_UI.Width  / 4);
+	maxH  = min(Display_ScaleY(140), Window_UI.Height / 4);
+	scale = min(maxW / (float)s->width, maxH / (float)s->height);
+	*w = max(1, (int)(s->width  * scale));
+	*h = max(1, (int)(s->height * scale));
+
+	/* animacion: entra desde la derecha, y al final vuelve a salir */
+	p = 1.0;
+	if (t < SSHOT_ANIM_SECS) {
+		p = t / SSHOT_ANIM_SECS;
+	} else if (t > SSHOT_SHOW_SECS - SSHOT_ANIM_SECS) {
+		p = (SSHOT_SHOW_SECS - t) / SSHOT_ANIM_SECS;
+	}
+	p = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p);
+
+	margin = Display_ScaleX(12);
+	shift  = (int)((1.0 - p) * (*w + margin + 4));
+	*x = Window_UI.Width  - *w - margin + shift;
+	*y = Window_UI.Height - *h - margin;
 	return true;
 }
 
-static void LinkPreview_Init(void* screen) { }
+static void ScreenshotPreview_Init(void* screen) { }
 
-static void LinkPreview_Update(void* screen, float delta) {
-	LinkImage_Poll();
+static void ScreenshotPreview_Update(void* screen, float delta) {
+	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
+	if (s->tex && Game.Time - s->startAt >= SSHOT_SHOW_SECS) Gfx_DeleteTexture(&s->tex);
 }
 
-static void LinkPreview_Free(void* screen) {
-	LinkImage_Free();
+static void ScreenshotPreview_Free(void* screen) {
+	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
+	Gfx_DeleteTexture(&s->tex);
 }
 
-static void LinkPreview_Render(void* screen, float delta) {
+static void ScreenshotPreview_Render(void* screen, float delta) {
+	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
 	int x, y, w, h;
-	if (!LinkPreview_GetRect(&x, &y, &w, &h)) return;
-	LinkImage_DrawFit(x, y, w, h, 1.0f);
+	if (!ScreenshotPreview_GetRect(&x, &y, &w, &h)) return;
+	LinkImage_DrawTexture(s->tex, x, y, w, h);
 }
 
-static int LinkPreview_PointerDown(void* screen, int id, int x, int y) {
-	int rx, ry, rw, rh;
-	if (!LinkPreview_GetRect(&rx, &ry, &rw, &rh)) return false;
-	if (!Gui_Contains(rx - 2, ry - 2, rw + 4, rh + 4, x, y)) return false;
-
-	ImageOverlay_Show(&linkImg.url);
-	return TOUCH_TYPE_GUI;
-}
-
-static const struct ScreenVTABLE LinkPreview_VTABLE = {
-	LinkPreview_Init,        LinkPreview_Update, LinkPreview_Free,
-	LinkPreview_Render,      Screen_NullFunc,
-	Screen_FInput,           Screen_InputUp,     Screen_FKeyPress, Screen_FText,
-	LinkPreview_PointerDown, Screen_PointerUp,   Screen_FPointer,  Screen_FMouseScroll,
-	Screen_NullFunc,         Screen_NullFunc,    Screen_NullFunc
+static const struct ScreenVTABLE ScreenshotPreview_VTABLE = {
+	ScreenshotPreview_Init,   ScreenshotPreview_Update, ScreenshotPreview_Free,
+	ScreenshotPreview_Render, Screen_NullFunc,
+	Screen_FInput,            Screen_InputUp,           Screen_FKeyPress, Screen_FText,
+	Screen_FPointer,          Screen_PointerUp,         Screen_FPointer,  Screen_FMouseScroll,
+	Screen_NullFunc,          Screen_NullFunc,          Screen_NullFunc
 };
 
-/* Revisa si un mensaje del chat tiene un enlace a una imagen */
-void LinkPreview_OnChat(const cc_string* msg) {
-	struct LinkPreviewScreen* s = &LinkPreviewScreen;
-	cc_string url;
-	int http, https, start, end;
+/* Lee la captura guardada y la reduce a una miniatura */
+cc_bool ScreenshotPreview_Show(const cc_string* path) {
+	struct ScreenshotPreview* s = &ScreenshotPreview;
+	struct Stream stream;
+	struct Bitmap src, dst;
+	BitmapCol* dstRow;
+	BitmapCol* srcRow;
+	BitmapCol c;
+	int x, y, x0, x1, y0, y1, sx, sy, stepX, stepY;
+	int r, g, b, n;
+	cc_result res;
 
-	if (!Options_GetBool("gui-linkpreview", true)) return;
-	if (linkImg.state == LINKIMG_HEAD || linkImg.state == LINKIMG_LOADING) return;
-	if (Gui_GetScreen(GUI_PRIORITY_URLWARNING) == (struct Screen*)&ImageOverlay) return;
+	if (Gfx.LostContext) return false;
+	res = Stream_OpenFile(&stream, path);
+	if (res) return false;
 
-	http  = String_IndexOfConst(msg, "http://");
-	https = String_IndexOfConst(msg, "https://");
-	if (http  < 0) start = https;
-	else if (https < 0) start = http;
-	else start = min(http, https);
-	if (start < 0) return;
+	res = Png_Decode(&src, &stream);
+	stream.Close(&stream);
+	if (res || src.width < 1 || src.height < 1) { Mem_Free(src.scan0); return false; }
 
-	url = String_UNSAFE_SubstringAt(msg, start);
-	end = String_IndexOf(&url, ' ');
-	if (end >= 0) url.length = end;
+	Bitmap_Allocate(&dst, SSHOT_TEX_SIZE, SSHOT_TEX_SIZE);
+	for (y = 0; y < SSHOT_TEX_SIZE; y++)
+	{
+		y0 = (int)((cc_int64)y * src.height / SSHOT_TEX_SIZE);
+		y1 = (int)((cc_int64)(y + 1) * src.height / SSHOT_TEX_SIZE);
+		if (y1 <= y0) y1 = y0 + 1;
+		stepY  = max(1, (y1 - y0) / 4);
+		dstRow = Bitmap_GetRow(&dst, y);
 
-	if (url.length >= MAX_URL_LEN || !LinkImage_IsImageUrl(&url)) return;
-	if (linkImg.state != LINKIMG_NONE && String_Equals(&linkImg.url, &url)) return;
+		for (x = 0; x < SSHOT_TEX_SIZE; x++)
+		{
+			x0 = (int)((cc_int64)x * src.width / SSHOT_TEX_SIZE);
+			x1 = (int)((cc_int64)(x + 1) * src.width / SSHOT_TEX_SIZE);
+			if (x1 <= x0) x1 = x0 + 1;
+			stepX = max(1, (x1 - x0) / 4);
 
-	if (Gui_GetScreen(GUI_PRIORITY_LINKPREVIEW) != (struct Screen*)s) {
+			/* promedio de unos cuantos pixeles de la zona original */
+			r = 0; g = 0; b = 0; n = 0;
+			for (sy = y0; sy < y1 && sy < src.height; sy += stepY)
+			{
+				srcRow = Bitmap_GetRow(&src, sy);
+				for (sx = x0; sx < x1 && sx < src.width; sx += stepX)
+				{
+					c = srcRow[sx];
+					r += BitmapCol_R(c); g += BitmapCol_G(c); b += BitmapCol_B(c);
+					n++;
+				}
+			}
+			if (!n) n = 1;
+			dstRow[x] = BitmapColor_RGB(r / n, g / n, b / n);
+		}
+	}
+
+	Gfx_DeleteTexture(&s->tex);
+	s->tex = Gfx_CreateTexture(&dst, TEXTURE_FLAG_MANAGED | TEXTURE_FLAG_BILINEAR, false);
+	s->width  = src.width;
+	s->height = src.height;
+	Mem_Free(src.scan0);
+	Mem_Free(dst.scan0);
+	if (!s->tex) return false;
+
+	s->startAt = Game.Time;
+	if (Gui_GetScreen(GUI_PRIORITY_SSHOTPREVIEW) != (struct Screen*)s) {
 		s->grabsInput = false;
 		s->closable   = false;
-		s->VTABLE     = &LinkPreview_VTABLE;
-		Gui_Add((struct Screen*)s, GUI_PRIORITY_LINKPREVIEW);
+		s->VTABLE     = &ScreenshotPreview_VTABLE;
+		Gui_Add((struct Screen*)s, GUI_PRIORITY_SSHOTPREVIEW);
 	}
-	LinkImage_Request(&url);
+	return true;
 }
 
 
@@ -3389,5 +3600,5 @@ void TexIdsOverlay_Show(void) { }
 void UrlWarningOverlay_Show(const cc_string* url) { }
 cc_bool LinkImage_IsImageUrl(const cc_string* url) { return false; }
 void ImageOverlay_Show(const cc_string* url) { }
-void LinkPreview_OnChat(const cc_string* msg) { }
+cc_bool ScreenshotPreview_Show(const cc_string* path) { return false; }
 #endif

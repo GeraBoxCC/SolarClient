@@ -865,11 +865,6 @@ static void    ChO_SetClickable(cc_bool v) {
 	Options_SetBool(OPT_CLICKABLE_CHAT, v); 
 }
 
-static cc_bool ChO_GetLinkPreview(void) { return Options_GetBool("gui-linkpreview", true); }
-static void    ChO_SetLinkPreview(cc_bool v) { 
-	Options_SetBool("gui-linkpreview", v); 
-}
-
 static void ChatOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
@@ -886,10 +881,6 @@ static void ChatOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 			ChO_GetLogging,       ChO_SetLogging, NULL);
 		MenuOptionsScreen_AddBool(s, "Chat cliceable",
 			ChO_GetClickable,     ChO_SetClickable, NULL);
-		MenuOptionsScreen_AddBool(s, "Vista previa de links",
-			ChO_GetLinkPreview,   ChO_SetLinkPreview,
-			"&eMuestra una miniatura de los links a imagenes PNG que se envian en el chat.\n"
-			"&eAl hacer clic en ella se ve la imagen en grande.");
 	}
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
 }

@@ -1040,7 +1040,6 @@ static void ChatScreen_ChatReceived(void* screen, const cc_string* msg, int type
 	if (Gfx.LostContext) return;
 
 	if (type == MSG_TYPE_NORMAL) {
-		LinkPreview_OnChat(msg);
 		s->dirty = true;
 		s->chatIndex++;
 		if (!Gui.Chatlines) return;

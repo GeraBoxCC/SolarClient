@@ -46,6 +46,26 @@ static void AnimatedComp_PerpendicularAnim(struct AnimatedComp* anim, float flap
 	}
 }
 
+/* Golpe de mano como en Minecraft Java, al romper o poner un bloque (solo para el jugador local) */
+#define ANIM_SWING_SECS 0.3f
+
+static void AnimatedComp_ApplySwing(struct Entity* e) {
+	float p, f6, f7, f8, pitch;
+	if (e != &Entities.CurPlayer->Base) return;
+
+	p = (float)((Game.Time - e->SwingStart) / ANIM_SWING_SECS);
+	if (p < 0.0f || p >= 1.0f) return;
+
+	f6 = 1.0f - p;
+	f6 = f6 * f6; f6 = f6 * f6;
+	f6 = 1.0f - f6;
+
+	pitch = e->Pitch * MATH_DEG2RAD;
+	f7 = Math_SinF(f6 * MATH_PI);
+	f8 = Math_SinF(p * MATH_PI) * -(pitch - 0.7f) * 0.75f;
+	e->Anim.RightArmX += f7 * 1.2f + f8;
+}
+
 static void AnimatedComp_CalcHumanAnim(struct AnimatedComp* anim, float idleXRot, float idleZRot) {
 	AnimatedComp_PerpendicularAnim(anim, 0.23f, idleXRot, idleZRot, true);
 	AnimatedComp_PerpendicularAnim(anim, 0.28f, idleXRot, idleZRot, false);
@@ -107,6 +127,7 @@ void AnimatedComp_GetCurrent(struct Entity* e, float t) {
 	if (e->Model->calcHumanAnims && !Game_SimpleArmsAnim) {
 		AnimatedComp_CalcHumanAnim(anim, idleXRot, idleZRot);
 	}
+	AnimatedComp_ApplySwing(e);
 }
 
 
@@ -289,11 +310,31 @@ static void InterpComp_AddRotY(struct InterpComp* interp, float state) {
 	interp->RotYStates[interp->RotYCount] = state; interp->RotYCount++;
 }
 
-static void InterpComp_AdvanceRotY(struct InterpComp* interp, struct Entity* e) {
-	if (!interp->RotYCount) return;
+/* Como en Minecraft Java: la cabeza puede girar hasta 45 grados a cada lado sin mover el cuerpo. */
+/* Si gira mas, el cuerpo la sigue. Si el jugador se mueve, el cuerpo se alinea con la cabeza. */
+#define BODY_YAW_MAX_OFFSET 45.0f
 
-	e->next.rotY = interp->RotYStates[0];
-	InterpComp_RemoveOldestRotY(interp);
+static float InterpComp_WrapAngle(float angle) {
+	while (angle >  180.0f) angle -= 360.0f;
+	while (angle < -180.0f) angle += 360.0f;
+	return angle;
+}
+
+static void InterpComp_AdvanceRotY(struct InterpComp* interp, struct Entity* e, cc_bool moving) {
+	float body = e->prev.rotY;
+	float head = e->next.yaw;
+	float diff = InterpComp_WrapAngle(head - body);
+
+	if (interp->RotYCount) InterpComp_RemoveOldestRotY(interp);
+
+	if (moving) {
+		body += diff * 0.5f;
+	} else if (diff > BODY_YAW_MAX_OFFSET) {
+		body = head - BODY_YAW_MAX_OFFSET;
+	} else if (diff < -BODY_YAW_MAX_OFFSET) {
+		body = head + BODY_YAW_MAX_OFFSET;
+	}
+	e->next.rotY = Math_ClampAngle(body);
 }
 
 
@@ -408,7 +449,11 @@ void NetInterpComp_AdvanceState(struct NetInterpComp* interp, struct Entity* e) 
 		NetInterpAngles_Copy(e->next, &interp->Angles[0]);
 		NetInterpComp_RemoveOldestAngles(interp);
 	}
-	InterpComp_AdvanceRotY((struct InterpComp*)interp, e);
+	{
+		float dx = e->next.pos.x - e->prev.pos.x;
+		float dz = e->next.pos.z - e->prev.pos.z;
+		InterpComp_AdvanceRotY((struct InterpComp*)interp, e, (dx * dx + dz * dz) > 0.0001f);
+	}
 }
 
 
@@ -481,7 +526,7 @@ void LocalInterpComp_SetLocation(struct InterpComp* interp, struct LocationUpdat
 void LocalInterpComp_AdvanceState(struct InterpComp* interp, struct Entity* e) {
 	e->prev     = e->next;
 	e->Position = e->prev.pos;
-	InterpComp_AdvanceRotY(interp, e);
+	InterpComp_AdvanceRotY(interp, e, (e->Velocity.x * e->Velocity.x + e->Velocity.z * e->Velocity.z) > 0.0004f);
 }
 
 

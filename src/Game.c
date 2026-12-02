@@ -607,7 +607,7 @@ void Game_TakeScreenshot(void) {
 
 	res = stream.Close(&stream);
 	if (res) { Logger_IOWarn2(res, "Cerrando", &raw_path); return; }
-	Chat_Add1("&eCaptura guardada como: %s", &filename);
+	if (!ScreenshotPreview_Show(&path)) Chat_Add1("&eCaptura guardada como: %s", &filename);
 
 #ifdef CC_BUILD_MOBILE
 	Platform_ShareScreenshot(&filename);

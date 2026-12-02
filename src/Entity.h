@@ -141,6 +141,8 @@ struct Entity {
 	GfxResourceID ModelVB;
 
 	float PushStrength;
+	/* Momento (Game.Time) en que empezo el golpe de mano al romper o poner un bloque */
+	double SwingStart;
 };
 typedef cc_bool (*Entity_TouchesCondition)(BlockID block);
 
