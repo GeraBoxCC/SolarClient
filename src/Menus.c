@@ -2722,20 +2722,14 @@ static int LinkImage_Pow2(int value) {
 static int LinkImage_MaxTexWidth(void)  { return Gfx.MaxTexWidth  ? Gfx.MaxTexWidth  : 2048; }
 static int LinkImage_MaxTexHeight(void) { return Gfx.MaxTexHeight ? Gfx.MaxTexHeight : 2048; }
 
-/* Crea la textura de la imagen, intentando mantener su tamano original */
+/* Crea la textura de la imagen (siempre con tamano potencia de 2) */
 static cc_bool LinkImage_MakeTexture(struct Bitmap* src) {
 	struct Bitmap dst;
 	BitmapCol* srcRow;
 	BitmapCol* dstRow;
 	int dw, dh, x, y, sx, sy;
 
-	if (Gfx_CheckTextureSize(src->width, src->height, TEXTURE_FLAG_NONPOW2)) {
-		linkImg.tex = Gfx_CreateTexture(src, TEXTURE_FLAG_MANAGED | TEXTURE_FLAG_NONPOW2 | TEXTURE_FLAG_BILINEAR, false);
-		return linkImg.tex != 0;
-	}
-
-	/* La GPU no soporta tamanos no potencia de 2, se estira a potencia de 2 */
-	/* (al dibujarla se vuelve a estirar a su proporcion original) */
+	/* Se estira a un tamano potencia de 2 (al dibujarla se vuelve a estirar a su proporcion original) */
 	dw = LinkImage_Pow2(src->width);
 	dh = LinkImage_Pow2(src->height);
 	if (!Gfx_CheckTextureSize(dw, dh, 0)) return false;
@@ -3112,84 +3106,167 @@ void ImageOverlay_Show(const cc_string* url) {
 *---------------------------------------------------ScreenshotPreview-----------------------------------------------------*
 *#########################################################################################################################*/
 #define GUI_PRIORITY_SSHOTPREVIEW 16
-#define SSHOT_SHOW_SECS 15.0
-#define SSHOT_ANIM_SECS 0.5
-#define SSHOT_TEX_SIZE  256
+#define SSHOT_SHOW_SECS   15.0
+#define SSHOT_ANIM_SECS   0.5
+#define SSHOT_TEX_SIZE    256
+#define SSHOT_MAX_VISIBLE 3
+#define SSHOT_MAX_ITEMS   8
+
+struct ScreenshotItem {
+	GfxResourceID tex;
+	int width, height;
+	double startAt, hideAt;
+	float y;
+	cc_bool placed;
+};
 
 static struct ScreenshotPreview {
 	Screen_Body
-	GfxResourceID tex;
-	int width, height;
-	double startAt;
+	int count;
+	struct ScreenshotItem items[SSHOT_MAX_ITEMS];
 } ScreenshotPreview;
 
-static cc_bool ScreenshotPreview_GetRect(int* x, int* y, int* w, int* h) {
-	struct ScreenshotPreview* s = &ScreenshotPreview;
-	double t = Game.Time - s->startAt, p;
-	float scale;
-	int maxW, maxH, margin, shift;
+static void ScreenshotItem_GetSize(const struct ScreenshotItem* item, int* w, int* h) {
+	int maxW = min(Display_ScaleX(200), Window_UI.Width  / 4);
+	int maxH = min(Display_ScaleY(125), Window_UI.Height / 4);
+	float scale = min(maxW / (float)item->width, maxH / (float)item->height);
 
-	if (!s->tex || t < 0 || t >= SSHOT_SHOW_SECS) return false;
+	*w = max(1, (int)(item->width  * scale));
+	*h = max(1, (int)(item->height * scale));
+}
 
-	maxW  = min(Display_ScaleX(220), Window_UI.Width  / 4);
-	maxH  = min(Display_ScaleY(140), Window_UI.Height / 4);
-	scale = min(maxW / (float)s->width, maxH / (float)s->height);
-	*w = max(1, (int)(s->width  * scale));
-	*h = max(1, (int)(s->height * scale));
+/* Una vista previa se esta ocultando (o ya se oculto) cuando pasa su hora de salida */
+static cc_bool ScreenshotItem_IsHiding(const struct ScreenshotItem* item) {
+	return Game.Time >= item->hideAt;
+}
+
+static cc_bool ScreenshotItem_GetRect(const struct ScreenshotItem* item, int* x, int* y, int* w, int* h) {
+	double now  = Game.Time;
+	double tIn  = now - item->startAt;
+	double tOut = now - item->hideAt;
+	double p = 1.0, pOut;
+	int margin, shift;
+
+	if (!item->placed || tIn < 0 || tOut >= SSHOT_ANIM_SECS) return false;
+	ScreenshotItem_GetSize(item, w, h);
 
 	/* animacion: entra desde la derecha, y al final vuelve a salir */
-	p = 1.0;
-	if (t < SSHOT_ANIM_SECS) {
-		p = t / SSHOT_ANIM_SECS;
-	} else if (t > SSHOT_SHOW_SECS - SSHOT_ANIM_SECS) {
-		p = (SSHOT_SHOW_SECS - t) / SSHOT_ANIM_SECS;
+	if (tIn < SSHOT_ANIM_SECS) p = tIn / SSHOT_ANIM_SECS;
+	if (tOut > 0) {
+		pOut = 1.0 - tOut / SSHOT_ANIM_SECS;
+		if (pOut < p) p = pOut;
 	}
 	p = 1.0 - (1.0 - p) * (1.0 - p) * (1.0 - p);
 
 	margin = Display_ScaleX(12);
 	shift  = (int)((1.0 - p) * (*w + margin + 4));
-	*x = Window_UI.Width  - *w - margin + shift;
-	*y = Window_UI.Height - *h - margin;
+	*x = Window_UI.Width - *w - margin + shift;
+	*y = (int)item->y;
 	return true;
+}
+
+static void ScreenshotPreview_Remove(struct ScreenshotPreview* s, int index) {
+	int i;
+	Gfx_DeleteTexture(&s->items[index].tex);
+	for (i = index; i < s->count - 1; i++) s->items[i] = s->items[i + 1];
+	s->count--;
+}
+
+/* Las vistas previas se apilan hacia abajo, las que se ocultan ya no ocupan lugar */
+static void ScreenshotPreview_Layout(struct ScreenshotPreview* s, float delta) {
+	int i, w, h;
+	int y   = Display_ScaleY(12);
+	int gap = Display_ScaleY(8);
+	float blend = delta * 12.0f;
+	if (blend > 1.0f) blend = 1.0f;
+
+	for (i = 0; i < s->count; i++)
+	{
+		struct ScreenshotItem* item = &s->items[i];
+		if (ScreenshotItem_IsHiding(item)) continue;
+
+		ScreenshotItem_GetSize(item, &w, &h);
+		if (!item->placed) {
+			item->y = (float)y;
+			item->placed = true;
+		} else {
+			item->y += (y - item->y) * blend;
+		}
+		y += h + gap;
+	}
 }
 
 static void ScreenshotPreview_Init(void* screen) { }
 
 static void ScreenshotPreview_Update(void* screen, float delta) {
 	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
-	if (s->tex && Game.Time - s->startAt >= SSHOT_SHOW_SECS) Gfx_DeleteTexture(&s->tex);
+	double now = Game.Time;
+	int i;
+
+	for (i = s->count - 1; i >= 0; i--)
+	{
+		if (now >= s->items[i].hideAt + SSHOT_ANIM_SECS) ScreenshotPreview_Remove(s, i);
+	}
+	ScreenshotPreview_Layout(s, delta);
 }
 
 static void ScreenshotPreview_Free(void* screen) {
 	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
-	Gfx_DeleteTexture(&s->tex);
+	while (s->count) ScreenshotPreview_Remove(s, s->count - 1);
 }
 
 static void ScreenshotPreview_Render(void* screen, float delta) {
 	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
-	int x, y, w, h;
-	if (!ScreenshotPreview_GetRect(&x, &y, &w, &h)) return;
-	LinkImage_DrawTexture(s->tex, x, y, w, h);
+	int i, x, y, w, h;
+
+	/* no se dibujan al tomar una captura, para que no salgan en la imagen */
+	if (Game_ScreenshotRequested) return;
+
+	for (i = 0; i < s->count; i++)
+	{
+		if (!ScreenshotItem_GetRect(&s->items[i], &x, &y, &w, &h)) continue;
+		LinkImage_DrawTexture(s->items[i].tex, x, y, w, h);
+	}
+}
+
+/* Al hacer clic en una vista previa, se quita */
+static int ScreenshotPreview_PointerDown(void* screen, int id, int px, int py) {
+	struct ScreenshotPreview* s = (struct ScreenshotPreview*)screen;
+	int i, x, y, w, h;
+
+	for (i = s->count - 1; i >= 0; i--)
+	{
+		if (ScreenshotItem_IsHiding(&s->items[i])) continue;
+		if (!ScreenshotItem_GetRect(&s->items[i], &x, &y, &w, &h)) continue;
+		if (!Gui_Contains(x - 2, y - 2, w + 4, h + 4, px, py)) continue;
+
+		s->items[i].hideAt = Game.Time;
+		return TOUCH_TYPE_GUI;
+	}
+	return false;
 }
 
 static const struct ScreenVTABLE ScreenshotPreview_VTABLE = {
-	ScreenshotPreview_Init,   ScreenshotPreview_Update, ScreenshotPreview_Free,
-	ScreenshotPreview_Render, Screen_NullFunc,
-	Screen_FInput,            Screen_InputUp,           Screen_FKeyPress, Screen_FText,
-	Screen_FPointer,          Screen_PointerUp,         Screen_FPointer,  Screen_FMouseScroll,
-	Screen_NullFunc,          Screen_NullFunc,          Screen_NullFunc
+	ScreenshotPreview_Init,        ScreenshotPreview_Update, ScreenshotPreview_Free,
+	ScreenshotPreview_Render,      Screen_NullFunc,
+	Screen_FInput,                 Screen_InputUp,           Screen_FKeyPress, Screen_FText,
+	ScreenshotPreview_PointerDown, Screen_PointerUp,         Screen_FPointer,  Screen_FMouseScroll,
+	Screen_NullFunc,               Screen_NullFunc,          Screen_NullFunc
 };
 
 /* Lee la captura guardada y la reduce a una miniatura */
 cc_bool ScreenshotPreview_Show(const cc_string* path) {
 	struct ScreenshotPreview* s = &ScreenshotPreview;
+	struct ScreenshotItem* item;
 	struct Stream stream;
 	struct Bitmap src, dst;
 	BitmapCol* dstRow;
 	BitmapCol* srcRow;
 	BitmapCol c;
-	int x, y, x0, x1, y0, y1, sx, sy, stepX, stepY;
-	int r, g, b, n;
+	GfxResourceID tex;
+	double now;
+	int i, x, y, x0, x1, y0, y1, sx, sy, stepX, stepY;
+	int r, g, b, n, visible, oldest;
 	cc_result res;
 
 	if (Gfx.LostContext) return false;
@@ -3233,21 +3310,40 @@ cc_bool ScreenshotPreview_Show(const cc_string* path) {
 		}
 	}
 
-	Gfx_DeleteTexture(&s->tex);
-	s->tex = Gfx_CreateTexture(&dst, TEXTURE_FLAG_MANAGED | TEXTURE_FLAG_BILINEAR, false);
-	s->width  = src.width;
-	s->height = src.height;
-	Mem_Free(src.scan0);
+	tex = Gfx_CreateTexture(&dst, TEXTURE_FLAG_MANAGED | TEXTURE_FLAG_BILINEAR, false);
 	Mem_Free(dst.scan0);
-	if (!s->tex) return false;
+	if (!tex) { Mem_Free(src.scan0); return false; }
 
-	s->startAt = Game.Time;
 	if (Gui_GetScreen(GUI_PRIORITY_SSHOTPREVIEW) != (struct Screen*)s) {
+		s->count      = 0;
 		s->grabsInput = false;
 		s->closable   = false;
 		s->VTABLE     = &ScreenshotPreview_VTABLE;
 		Gui_Add((struct Screen*)s, GUI_PRIORITY_SSHOTPREVIEW);
 	}
+
+	/* Solo se ven 3 a la vez: si ya hay 3, la mas antigua se oculta */
+	now = Game.Time;
+	visible = 0; oldest = -1;
+	for (i = 0; i < s->count; i++)
+	{
+		if (ScreenshotItem_IsHiding(&s->items[i])) continue;
+		visible++;
+		if (oldest < 0) oldest = i;
+	}
+	if (visible >= SSHOT_MAX_VISIBLE && oldest >= 0) s->items[oldest].hideAt = now;
+	if (s->count == SSHOT_MAX_ITEMS) ScreenshotPreview_Remove(s, 0);
+
+	item = &s->items[s->count++];
+	item->tex     = tex;
+	item->width   = src.width;
+	item->height  = src.height;
+	item->startAt = now;
+	item->hideAt  = now + SSHOT_SHOW_SECS - SSHOT_ANIM_SECS;
+	item->y       = 0.0f;
+	item->placed  = false;
+
+	Mem_Free(src.scan0);
 	return true;
 }
 

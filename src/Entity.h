@@ -143,6 +143,8 @@ struct Entity {
 	float PushStrength;
 	/* Momento (Game.Time) en que empezo el golpe de mano al romper o poner un bloque */
 	double SwingStart;
+	/* Giro del torso y del brazo derecho durante el golpe de mano (solo jugador local) */
+	float SwingTwist, SwingArmY;
 };
 typedef cc_bool (*Entity_TouchesCondition)(BlockID block);
 

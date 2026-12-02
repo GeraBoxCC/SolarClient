@@ -939,6 +939,8 @@ struct ModelSet {
 
 static void HumanModel_DrawCore(struct Entity* e, struct ModelSet* model, cc_bool opaqueBody) {
 	struct ModelLimbs* set;
+	cc_bool twisting;
+	float headCos = 0.0f, headSin = 0.0f, armY = 0.0f;
 	int type, num;
 	Model_ApplyTexture(e);
 
@@ -948,24 +950,38 @@ static void HumanModel_DrawCore(struct Entity* e, struct ModelSet* model, cc_boo
 	Model_LockVB(e, num);
 
 	Model_DrawRotate(-e->Pitch * MATH_DEG2RAD, 0, 0, &model->head, true);
-	Model_DrawPart(&model->torso);
+
+	/* Golpe de mano: el torso y los brazos giran un poco (como Minecraft Java) */
+	twisting = e == &Entities.CurPlayer->Base && e->SwingTwist != 0.0f;
+	if (twisting) {
+		headCos = Models.cosHead; headSin = Models.sinHead;
+		Models.cosHead = Math_CosF(e->SwingTwist);
+		Models.sinHead = Math_SinF(e->SwingTwist);
+		armY = e->SwingArmY;
+	}
+
+	Model_DrawRotate(0, 0, 0, &model->torso, twisting);
 	Model_DrawRotate(e->Anim.LeftLegX,  0, e->Anim.LeftLegZ,  &set->leftLeg,  false);
 	Model_DrawRotate(e->Anim.RightLegX, 0, e->Anim.RightLegZ, &set->rightLeg, false);
 
 	Models.Rotation = ROTATE_ORDER_XZY;
-	Model_DrawRotate(e->Anim.LeftArmX,  0, e->Anim.LeftArmZ,  &set->leftArm,  false);
-	Model_DrawRotate(e->Anim.RightArmX, 0, e->Anim.RightArmZ, &set->rightArm, false);
+	Model_DrawRotate(e->Anim.LeftArmX,  0,    e->Anim.LeftArmZ,  &set->leftArm,  twisting);
+	Model_DrawRotate(e->Anim.RightArmX, armY, e->Anim.RightArmZ, &set->rightArm, twisting);
 	Models.Rotation = ROTATE_ORDER_ZYX;
 
 	if (type != SKIN_64x32) {
-		Model_DrawPart(&model->torsoLayer);
+		Model_DrawRotate(0, 0, 0, &model->torsoLayer, twisting);
 		Model_DrawRotate(e->Anim.LeftLegX,  0, e->Anim.LeftLegZ,  &set->leftLegLayer,  false);
 		Model_DrawRotate(e->Anim.RightLegX, 0, e->Anim.RightLegZ, &set->rightLegLayer, false);
 
 		Models.Rotation = ROTATE_ORDER_XZY;
-		Model_DrawRotate(e->Anim.LeftArmX,  0, e->Anim.LeftArmZ,  &set->leftArmLayer,  false);
-		Model_DrawRotate(e->Anim.RightArmX, 0, e->Anim.RightArmZ, &set->rightArmLayer, false);
+		Model_DrawRotate(e->Anim.LeftArmX,  0,    e->Anim.LeftArmZ,  &set->leftArmLayer,  twisting);
+		Model_DrawRotate(e->Anim.RightArmX, armY, e->Anim.RightArmZ, &set->rightArmLayer, twisting);
 		Models.Rotation = ROTATE_ORDER_ZYX;
+	}
+
+	if (twisting) {
+		Models.cosHead = headCos; Models.sinHead = headSin;
 	}
 	Model_DrawRotate(-e->Pitch * MATH_DEG2RAD, 0, 0, &model->hat, true);
 

@@ -50,11 +50,15 @@ static void AnimatedComp_PerpendicularAnim(struct AnimatedComp* anim, float flap
 #define ANIM_SWING_SECS 0.3f
 
 static void AnimatedComp_ApplySwing(struct Entity* e) {
-	float p, f6, f7, f8, pitch;
+	float p, f6, f7, f8, pitch, twist;
 	if (e != &Entities.CurPlayer->Base) return;
 
 	p = (float)((Game.Time - e->SwingStart) / ANIM_SWING_SECS);
-	if (p < 0.0f || p >= 1.0f) return;
+	if (p < 0.0f || p >= 1.0f) {
+		e->SwingTwist = 0.0f;
+		e->SwingArmY  = 0.0f;
+		return;
+	}
 
 	f6 = 1.0f - p;
 	f6 = f6 * f6; f6 = f6 * f6;
@@ -64,6 +68,12 @@ static void AnimatedComp_ApplySwing(struct Entity* e) {
 	f7 = Math_SinF(f6 * MATH_PI);
 	f8 = Math_SinF(p * MATH_PI) * -(pitch - 0.7f) * 0.75f;
 	e->Anim.RightArmX += f7 * 1.2f + f8;
+	e->Anim.RightArmZ -= 0.4f * Math_SinF(p * MATH_PI);
+
+	/* el torso gira un poco y el brazo se cruza hacia adentro (lo usa el modelo humano) */
+	twist = Math_SinF(Math_SqrtF(p) * MATH_PI * 2.0f) * 0.2f;
+	e->SwingTwist = twist;
+	e->SwingArmY  = -2.0f * twist;
 }
 
 static void AnimatedComp_CalcHumanAnim(struct AnimatedComp* anim, float idleXRot, float idleZRot) {
@@ -509,8 +519,11 @@ void LocalInterpComp_SetLocation(struct InterpComp* interp, struct LocationUpdat
 		LocalInterpComp_Angle(&prev->yaw,   &next->yaw,   update->yaw,   interpolate);
 
 		if (!interpolate) {
-			next->rotY        = next->yaw;
-			interp->RotYCount = 0;
+			/* La camara solo mueve la cabeza. Un teletransporte (con posicion) mueve tambien el cuerpo */
+			if (flags & LU_HAS_POS) {
+				next->rotY        = next->yaw;
+				interp->RotYCount = 0;
+			}
 		} else {
 			/* Body Y rotation lags slightly behind */
 			InterpComp_AddRotY(interp, Math_LerpAngle(prev->yaw, next->yaw, 0.33333333f));
