@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v5
       - name: Install prerequisites
         run: |
-          apt install make
+          apt install -y make
 
       - name: Retrieve dependencies
         shell: bash
@@ -39,7 +39,11 @@ jobs:
           LATEST_FLAG=-DCC_COMMIT_SHA=\\\"${GITHUB_SHA::9}\\\"
           COMMON_CFLAGS="-fno-stack-protector $LATEST_FLAG"
 
-          echo -n "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}" | base64 --decode > debug.keystore
+          if [ -n "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}" ]; then
+            echo -n "${{ secrets.ANDROID_SIGNING_KEY_BASE64 }}" | base64 --decode > debug.keystore
+          else
+            keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
 
           make android EXTRA_CFLAGS="$COMMON_CFLAGS"
           
