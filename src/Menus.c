@@ -233,6 +233,7 @@ static void Menu_SwitchLoadLevel(void* a, void* b)       { LoadLevelScreen_Show(
 static void Menu_SwitchSaveLevel(void* a, void* b)       { SaveLevelScreen_Show(); }
 static void Menu_SwitchTexPacks(void* a, void* b)        { TexturePackScreen_Show(); }
 static void Menu_SwitchHotkeys(void* a, void* b)         { HotkeyListScreen_Show(); }
+static void Menu_SwitchScreenshots(void* a, void* b)     { ScreenshotsScreen_Show(); }
 
 
 /*########################################################################################################################*
@@ -244,17 +245,18 @@ struct ListScreen;
 static struct ListScreen {
 	Screen_Body
 	struct ButtonWidget btns[LIST_SCREEN_ITEMS];
-	struct ButtonWidget left, right, done, action;
+	struct ButtonWidget left, right, done, action, action2;
 	struct FontDesc font;
 	int currentIndex;
-	Widget_LeftClick EntryClick, DoneClick, ActionClick;
+	Widget_LeftClick EntryClick, DoneClick, ActionClick, ActionClick2;
 	const char* actionText;
+	const char* actionText2; /* si no es NULL, hay un segundo boton de accion */
 	void (*LoadEntries)(struct ListScreen* s);
 	void (*UpdateEntry)(struct ListScreen* s, struct ButtonWidget* btn, const cc_string* text);
 	const char* titleText;
 	struct TextWidget title;
 	struct StringsBuffer entries;
-	struct Widget* __widgets[LIST_SCREEN_ITEMS + 4 + 1];
+	struct Widget* __widgets[LIST_SCREEN_ITEMS + 5 + 1];
 } ListScreen;
 
 #define LISTSCREEN_EMPTY "-"
@@ -271,9 +273,16 @@ static void ListScreen_Layout(void* screen) {
 	if (Input_TouchMode) {
 		Widget_SetLocation(&s->done,   ANCHOR_CENTRE_MIN, ANCHOR_MAX, -150, 25);
 		Widget_SetLocation(&s->action, ANCHOR_CENTRE_MAX, ANCHOR_MAX, -150, 25);
+	} else if (s->actionText2) {
+		Widget_SetLocation(&s->done,    ANCHOR_CENTRE, ANCHOR_MAX,    0, 25);
+		Widget_SetLocation(&s->action,  ANCHOR_CENTRE, ANCHOR_MAX, -102, 70);
+		Widget_SetLocation(&s->action2, ANCHOR_CENTRE, ANCHOR_MAX,  102, 70);
 	} else {
 		Widget_SetLocation(&s->done,   ANCHOR_CENTRE, ANCHOR_MAX, 0, 25);
 		Widget_SetLocation(&s->action, ANCHOR_CENTRE, ANCHOR_MAX, 0, 70);
+	}
+	if (s->actionText2 && Input_TouchMode) {
+		Widget_SetLocation(&s->action2, ANCHOR_CENTRE, ANCHOR_MAX, 0, 70);
 	}
 
 	Widget_SetLocation(&s->left,  ANCHOR_CENTRE, ANCHOR_CENTRE, -220,    0);
@@ -402,7 +411,13 @@ static void ListScreen_Init(void* screen) {
 		s->btns[i].meta.val = i;
 	}
 	width = Input_TouchMode ? 140 : 400;
-	ButtonWidget_Add(s, &s->action, width, s->ActionClick);
+	if (s->actionText2 && !Input_TouchMode) {
+		ButtonWidget_Add(s, &s->action,  198, s->ActionClick);
+		ButtonWidget_Add(s, &s->action2, 198, s->ActionClick2);
+	} else {
+		ButtonWidget_Add(s, &s->action, width, s->ActionClick);
+		if (s->actionText2) ButtonWidget_Add(s, &s->action2, width, s->ActionClick2);
+	}
 
 	ButtonWidget_Add(s, &s->left,  40, ListScreen_MoveBackwards);
 	ButtonWidget_Add(s, &s->right, 40, ListScreen_MoveForwards);
@@ -441,6 +456,7 @@ static void ListScreen_ContextRecreated(void* screen) {
 	ListScreen_UpdatePage(s);
 
 	ButtonWidget_SetConst(&s->action, s->actionText, &s->font);
+	if (s->actionText2) ButtonWidget_SetConst(&s->action2, s->actionText2, &s->font);
 }
 
 static void ListScreen_Reload(struct ListScreen* s) {
@@ -456,13 +472,17 @@ static const struct ScreenVTABLE ListScreen_VTABLE = {
 	Menu_PointerDown,   Screen_PointerUp,  Menu_PointerMove, Screen_TMouseScroll,
 	ListScreen_Layout,  ListScreen_ContextLost,  ListScreen_ContextRecreated
 };
-void ListScreen_Show(void) {
+static void ListScreen_ShowCore(const char* text2, Widget_LeftClick click2) {
 	struct ListScreen* s = &ListScreen;
+	s->actionText2  = text2;
+	s->ActionClick2 = click2;
 	s->grabsInput = true;
 	s->closable   = true;
 	s->VTABLE     = &ListScreen_VTABLE;
 	Gui_Add((struct Screen*)s, GUI_PRIORITY_MENU);
 }
+
+void ListScreen_Show(void) { ListScreen_ShowCore(NULL, NULL); }
 
 
 /*########################################################################################################################*
@@ -477,7 +497,7 @@ void MenuScreen_Render2(void* screen, float delta) {
 /*########################################################################################################################*
 *-----------------------------------------------------PauseScreenBase-----------------------------------------------------*
 *#########################################################################################################################*/
-#define PAUSE_MAX_BTNS 6
+#define PAUSE_MAX_BTNS 7
 static struct PauseScreen {
 	Screen_Body
 	int descsCount;
@@ -512,7 +532,7 @@ static void PauseScreenBase_AddWidgets(struct PauseScreen* s, int width) {
 /*########################################################################################################################*
 *-------------------------------------------------------PauseScreen-------------------------------------------------------*
 *#########################################################################################################################*/
-static struct Widget* pause_widgets[1 + 6 + 2];
+static struct Widget* pause_widgets[1 + 7 + 2];
 
 static void PauseScreen_CheckHacksAllowed(void* screen) {
 	struct PauseScreen* s = (struct PauseScreen*)screen;
@@ -549,7 +569,8 @@ static void PauseScreen_Init(void* screen) {
 		{ -160,   50, "Hotkeys...",             Menu_SwitchHotkeys   },
 		{  160,  -50, "Generar nivel...",  Menu_SwitchGenLevel  },
 		{  160,    0, "Cargar nivel...",          Menu_SwitchLoadLevel },
-		{  160,   50, "Guardar nivel...",          Menu_SwitchSaveLevel }
+		{  160,   50, "Guardar nivel...",          Menu_SwitchSaveLevel },
+		{ -160,  100, "Capturas...",             Menu_SwitchScreenshots }
 	};
 
 	s->widgets     = pause_widgets;
@@ -1636,6 +1657,11 @@ static void TexturePackScreen_ActionFunc(void* s, void* w) {
 	if (res) Logger_SimpleWarn(res, "mostrando dialogo de abrir");
 }
 
+static void TexturePackScreen_ClearCache(void* s, void* w) {
+	int count = TextureCache_Clear();
+	Chat_Add1("&eCache de texturas limpiada (%i archivos)", &count);
+}
+
 void TexturePackScreen_Show(void) {
 	struct ListScreen* s = &ListScreen;
 	s->titleText   = "Selecciona paquete de texturas";
@@ -1648,6 +1674,70 @@ void TexturePackScreen_Show(void) {
 	s->ActionClick = TexturePackScreen_ActionFunc;
 	s->LoadEntries = TexturePackScreen_LoadEntries;
 	s->EntryClick  = TexturePackScreen_EntryClick;
+	s->DoneClick   = Menu_SwitchPause;
+	s->UpdateEntry = ListScreen_UpdateEntry;
+	ListScreen_ShowCore("Limpiar cache", TexturePackScreen_ClearCache);
+}
+
+
+/*########################################################################################################################*
+*--------------------------------------------------ScreenshotsScreen------------------------------------------------------*
+*#########################################################################################################################*/
+#define SHOTS_DIR "screenshots"
+
+static void ScreenshotsScreen_Filter(const cc_string* path, void* obj, int isDirectory) {
+	static const cc_string png = String_FromConst(".png");
+	cc_string relPath = *path;
+
+	/* Las carpetas dentro de screenshots/ no se revisan */
+	if (isDirectory) return;
+	if (!String_CaselessEnds(path, &png)) return;
+
+	Utils_UNSAFE_TrimFirstDirectory(&relPath);
+	StringsBuffer_Add((struct StringsBuffer*)obj, &relPath);
+}
+
+static void ScreenshotsScreen_LoadEntries(struct ListScreen* s) {
+	static const cc_string path = String_FromConst(SHOTS_DIR);
+	struct StringsBuffer sorted;
+	cc_string entry;
+	int i;
+
+	Directory_Enum(&path, &s->entries, ScreenshotsScreen_Filter);
+	StringsBuffer_Sort(&s->entries);
+
+	/* las mas nuevas primero */
+	Mem_Set(&sorted, 0, sizeof(sorted));
+	for (i = s->entries.count - 1; i >= 0; i--)
+	{
+		entry = StringsBuffer_UNSAFE_Get(&s->entries, i);
+		StringsBuffer_Add(&sorted, &entry);
+	}
+	StringsBuffer_Clear(&s->entries);
+	s->entries = sorted;
+}
+
+static void ScreenshotsScreen_EntryClick(void* screen, void* widget) {
+	struct ListScreen* s     = (struct ListScreen*)screen;
+	struct ButtonWidget* btn = (struct ButtonWidget*)widget;
+	int index = s->currentIndex + btn->meta.val;
+
+	if (index < 0 || index >= s->entries.count) return;
+	ImageOverlay_ShowFile(index);
+}
+
+static void ScreenshotsScreen_Refresh(void* s, void* w) {
+	ListScreen_Reload((struct ListScreen*)s);
+}
+
+void ScreenshotsScreen_Show(void) {
+	struct ListScreen* s = &ListScreen;
+	s->titleText   = "Capturas de pantalla";
+	s->actionText  = "Actualizar lista";
+
+	s->ActionClick = ScreenshotsScreen_Refresh;
+	s->LoadEntries = ScreenshotsScreen_LoadEntries;
+	s->EntryClick  = ScreenshotsScreen_EntryClick;
 	s->DoneClick   = Menu_SwitchPause;
 	s->UpdateEntry = ListScreen_UpdateEntry;
 	ListScreen_Show();
@@ -2753,13 +2843,89 @@ static cc_bool LinkImage_MakeTexture(struct Bitmap* src) {
 	return linkImg.tex != 0;
 }
 
-static void LinkImage_Poll(void) {
-	static const cc_uint8 pngSig[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
-	struct HttpRequest item;
+static const cc_uint8 pngSig[8] = { 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A };
+
+/* Con el archivo ya en linkImg.data (descargado o leido del disco), revisa que sea PNG */
+/*  y crea la textura */
+static void LinkImage_Finish(void) {
 	struct Stream mem;
 	struct Bitmap bmp;
 	cc_uint32 w, h;
 	cc_result res;
+
+	if (!Mem_Equal(linkImg.data, pngSig, 8)) {
+		Mem_Free(linkImg.data);
+		linkImg.data  = NULL;
+		linkImg.size  = 0;
+		linkImg.state = LINKIMG_FAILED;
+		return;
+	}
+
+	/* Ancho y alto estan en el chunk IHDR, se revisan antes de decodificar */
+	w = Mem_ReadU32_BE(linkImg.data + 16);
+	h = Mem_ReadU32_BE(linkImg.data + 20);
+	linkImg.width  = (int)w;
+	linkImg.height = (int)h;
+
+	if (!w || !h) {
+		linkImg.state = LINKIMG_NOSHOW;
+		return;
+	}
+	if (w > (cc_uint32)LinkImage_MaxTexWidth() || h > (cc_uint32)LinkImage_MaxTexHeight() || (cc_uint64)w * h > LINKIMG_MAX_PIXELS) {
+		linkImg.state = LINKIMG_TOOBIG;
+		return;
+	}
+
+	Stream_ReadonlyMemory(&mem, linkImg.data, linkImg.size);
+	res = Png_Decode(&bmp, &mem);
+	if (res) {
+		Mem_Free(bmp.scan0);
+		linkImg.state = LINKIMG_NOSHOW;
+		return;
+	}
+
+	linkImg.state = LinkImage_MakeTexture(&bmp) ? LINKIMG_READY : LINKIMG_TOOBIG;
+	Mem_Free(bmp.scan0);
+}
+
+/* Lee la imagen desde un archivo del disco */
+static void LinkImage_RequestFile(const cc_string* path) {
+	cc_string tmp; char tmpBuffer[MAX_URL_LEN];
+	struct Stream stream;
+	cc_uint32 size = 0;
+	cc_result res;
+
+	String_InitArray(tmp, tmpBuffer);
+	String_Copy(&tmp, path);
+
+	LinkImage_Free();
+	String_InitArray(linkImg.url, linkImg._urlBuffer);
+	String_Copy(&linkImg.url, &tmp);
+	linkImg.state = LINKIMG_FAILED;
+
+	res = Stream_OpenFile(&stream, &linkImg.url);
+	if (res) return;
+
+	res = stream.Length(&stream, &size);
+	if (res || size < 24 || size > LINKIMG_MAX_BYTES) { stream.Close(&stream); return; }
+
+	linkImg.data = (cc_uint8*)Mem_TryAlloc(size, 1);
+	if (!linkImg.data) { stream.Close(&stream); return; }
+
+	res = Stream_Read(&stream, linkImg.data, size);
+	stream.Close(&stream);
+	if (res) {
+		Mem_Free(linkImg.data);
+		linkImg.data = NULL;
+		return;
+	}
+
+	linkImg.size = size;
+	LinkImage_Finish();
+}
+
+static void LinkImage_Poll(void) {
+	struct HttpRequest item;
 
 	if (linkImg.state == LINKIMG_HEAD) {
 		if (!Http_GetResult(linkImg.reqID, &item)) return;
@@ -2795,31 +2961,7 @@ static void LinkImage_Poll(void) {
 	linkImg.size = item.size;
 	HttpRequest_Free(&item);
 
-	/* Ancho y alto estan en el chunk IHDR, se revisan antes de decodificar */
-	w = Mem_ReadU32_BE(linkImg.data + 16);
-	h = Mem_ReadU32_BE(linkImg.data + 20);
-	linkImg.width  = (int)w;
-	linkImg.height = (int)h;
-
-	if (!w || !h) {
-		linkImg.state = LINKIMG_NOSHOW;
-		return;
-	}
-	if (w > (cc_uint32)LinkImage_MaxTexWidth() || h > (cc_uint32)LinkImage_MaxTexHeight() || (cc_uint64)w * h > LINKIMG_MAX_PIXELS) {
-		linkImg.state = LINKIMG_TOOBIG;
-		return;
-	}
-
-	Stream_ReadonlyMemory(&mem, linkImg.data, linkImg.size);
-	res = Png_Decode(&bmp, &mem);
-	if (res) {
-		Mem_Free(bmp.scan0);
-		linkImg.state = LINKIMG_NOSHOW;
-		return;
-	}
-
-	linkImg.state = LinkImage_MakeTexture(&bmp) ? LINKIMG_READY : LINKIMG_TOOBIG;
-	Mem_Free(bmp.scan0);
+	LinkImage_Finish();
 }
 
 static void LinkImage_DrawTexture(GfxResourceID id, int x, int y, int w, int h) {
@@ -2870,6 +3012,8 @@ static void LinkImage_FileName(cc_string* name) {
 static struct ImageOverlay {
 	Screen_Body
 	int lastState;
+	cc_bool fileMode;
+	int fileIndex;
 	struct ButtonWidget save, browser, close;
 	struct TextWidget title, status, hint;
 	cc_string msg;
@@ -2883,9 +3027,12 @@ static void ImageOverlay_Close(void* screen, void* b) {
 	Gui_Remove((struct Screen*)screen);
 }
 
+static void ImageOverlay_Step(struct ImageOverlay* s, int delta);
+
 static void ImageOverlay_Browser(void* screen, void* b) {
 	struct ImageOverlay* s = (struct ImageOverlay*)screen;
 	cc_result res;
+	if (s->fileMode) { ImageOverlay_Step(s, 1); return; }
 	s->msg.length = 0;
 
 	if (!Process_OpenSupported) {
@@ -2907,6 +3054,7 @@ static void ImageOverlay_Save(void* screen, void* b) {
 	cc_result res;
 	int i;
 
+	if (s->fileMode) { ImageOverlay_Step(s, -1); return; }
 	s->msg.length = 0;
 	if (!linkImg.data) {
 		String_AppendConst(&s->msg, "&cNo hay imagen para guardar");
@@ -2985,14 +3133,18 @@ static void ImageOverlay_UpdateStatus(struct ImageOverlay* s) {
 	{
 	case LINKIMG_READY:
 		String_Format2(&str, "%i x %i", &linkImg.width, &linkImg.height);
+		if (s->fileMode) {
+			int n = s->fileIndex + 1, total = ListScreen.entries.count;
+			String_Format2(&str, "   (%i/%i)", &n, &total);
+		}
 		break;
 	case LINKIMG_TOOBIG:
 		String_Format2(&str, "&eLa imagen (%i x %i) es muy grande para tu GPU", &linkImg.width, &linkImg.height);
-		String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
+		if (!s->fileMode) String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
 		break;
 	case LINKIMG_NOSHOW:
 		String_AppendConst(&str,  "&eNo se puede mostrar esta imagen");
-		String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
+		if (!s->fileMode) String_AppendConst(&hint, "Quieres abrirla en el navegador o guardarla?");
 		break;
 	case LINKIMG_FAILED:
 		String_AppendConst(&str, "&cNo se pudo cargar la imagen");
@@ -3024,15 +3176,25 @@ static void ImageOverlay_Update(void* screen, float delta) {
 	if (s->lastState != linkImg.state) ImageOverlay_UpdateStatus(s);
 }
 
+static void ImageOverlay_SetTitle(struct ImageOverlay* s, struct FontDesc* font) {
+	cc_string name;
+	if (s->fileMode) {
+		name = StringsBuffer_UNSAFE_Get(&ListScreen.entries, s->fileIndex);
+		TextWidget_Set(&s->title, &name, font);
+	} else {
+		TextWidget_SetConst(&s->title, "Vista de imagen", font);
+	}
+}
+
 static void ImageOverlay_ContextRecreated(void* screen) {
 	struct ImageOverlay* s = (struct ImageOverlay*)screen;
 	struct FontDesc titleFont;
 	Screen_UpdateVb(screen);
 
 	Gui_MakeTitleFont(&titleFont);
-	TextWidget_SetConst(&s->title, "Vista de imagen", &titleFont);
-	ButtonWidget_SetConst(&s->save,    "Guardar",   &titleFont);
-	ButtonWidget_SetConst(&s->browser, "Navegador", &titleFont);
+	ImageOverlay_SetTitle(s, &titleFont);
+	ButtonWidget_SetConst(&s->save,    s->fileMode ? "Anterior"  : "Guardar",   &titleFont);
+	ButtonWidget_SetConst(&s->browser, s->fileMode ? "Siguiente" : "Navegador", &titleFont);
 	ButtonWidget_SetConst(&s->close,   "Cerrar",    &titleFont);
 	Font_Free(&titleFont);
 
@@ -3095,6 +3257,47 @@ void ImageOverlay_Show(const cc_string* url) {
 	LinkImage_Request(url);
 
 	String_InitArray(s->msg, s->_msgBuffer);
+	s->fileMode   = false;
+	s->grabsInput = true;
+	s->closable   = true;
+	s->VTABLE     = &ImageOverlay_VTABLE;
+	Gui_Add((struct Screen*)s, GUI_PRIORITY_URLWARNING);
+}
+
+/* Carga la captura de la posicion fileIndex de la lista de capturas */
+static void ImageOverlay_LoadIndex(struct ImageOverlay* s) {
+	cc_string name, path; char pathBuffer[FILENAME_SIZE];
+	name = StringsBuffer_UNSAFE_Get(&ListScreen.entries, s->fileIndex);
+
+	String_InitArray(path, pathBuffer);
+	String_Format1(&path, SHOTS_DIR "/%s", &name);
+	LinkImage_RequestFile(&path);
+}
+
+static void ImageOverlay_Step(struct ImageOverlay* s, int delta) {
+	struct FontDesc font;
+	int count = ListScreen.entries.count;
+	if (count <= 1) return;
+
+	s->fileIndex = (s->fileIndex + delta + count) % count;
+	ImageOverlay_LoadIndex(s);
+	s->msg.length = 0;
+
+	Gui_MakeTitleFont(&font);
+	ImageOverlay_SetTitle(s, &font);
+	Font_Free(&font);
+	ImageOverlay_UpdateStatus(s);
+}
+
+void ImageOverlay_ShowFile(int index) {
+	struct ImageOverlay* s = &ImageOverlay;
+	if (index < 0 || index >= ListScreen.entries.count) return;
+
+	String_InitArray(s->msg, s->_msgBuffer);
+	s->fileMode  = true;
+	s->fileIndex = index;
+	ImageOverlay_LoadIndex(s);
+
 	s->grabsInput = true;
 	s->closable   = true;
 	s->VTABLE     = &ImageOverlay_VTABLE;
@@ -3696,5 +3899,6 @@ void TexIdsOverlay_Show(void) { }
 void UrlWarningOverlay_Show(const cc_string* url) { }
 cc_bool LinkImage_IsImageUrl(const cc_string* url) { return false; }
 void ImageOverlay_Show(const cc_string* url) { }
+void ImageOverlay_ShowFile(int index) { }
 cc_bool ScreenshotPreview_Show(const cc_string* path) { return false; }
 #endif

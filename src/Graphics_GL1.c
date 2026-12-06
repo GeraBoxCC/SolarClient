@@ -398,7 +398,270 @@ void Gfx_DisableTextureOffset(void) { Gfx_LoadMatrix(2, &Matrix_Identity); }
 /*########################################################################################################################*
 *-------------------------------------------------------State setup-------------------------------------------------------*
 *#########################################################################################################################*/
-static void Gfx_FreeState(void) { FreeDefaultResources(); }
+/*########################################################################################################################*
+*---------------------------------------------------Shaders (postprocesado)-----------------------------------------------*
+*#########################################################################################################################*/
+/* Efecto de pantalla completa: despues de dibujar el mundo, se copia la imagen a una textura y se */
+/* vuelve a dibujar con un shader (nitidez, brillo suave, color y vineta). Usa pocas muestras para  */
+/* no pesar demasiado. Necesita OpenGL 2.0 o mayor; si la GPU no lo soporta, simplemente no se usa. */
+cc_bool Gfx_ShadersEnabled;
+
+#ifndef GL_FRAGMENT_SHADER
+#define GL_FRAGMENT_SHADER 0x8B30
+#endif
+#ifndef GL_VERTEX_SHADER
+#define GL_VERTEX_SHADER   0x8B31
+#endif
+#ifndef GL_COMPILE_STATUS
+#define GL_COMPILE_STATUS  0x8B81
+#endif
+#ifndef GL_LINK_STATUS
+#define GL_LINK_STATUS     0x8B82
+#endif
+#ifndef GL_TEXTURE_MAG_FILTER
+#define GL_TEXTURE_MAG_FILTER 0x2800
+#endif
+#ifndef GL_TEXTURE_WRAP_S
+#define GL_TEXTURE_WRAP_S  0x2802
+#endif
+#ifndef GL_TEXTURE_WRAP_T
+#define GL_TEXTURE_WRAP_T  0x2803
+#endif
+#ifndef GL_CLAMP_TO_EDGE
+#define GL_CLAMP_TO_EDGE   0x812F
+#endif
+
+static GLuint (APIENTRY *_pCreateShader)(GLenum type);
+static void   (APIENTRY *_pShaderSource)(GLuint shader, GLsizei count, const char** string, const GLint* length);
+static void   (APIENTRY *_pCompileShader)(GLuint shader);
+static void   (APIENTRY *_pGetShaderiv)(GLuint shader, GLenum pname, GLint* params);
+static void   (APIENTRY *_pDeleteShader)(GLuint shader);
+static GLuint (APIENTRY *_pCreateProgram)(void);
+static void   (APIENTRY *_pAttachShader)(GLuint program, GLuint shader);
+static void   (APIENTRY *_pLinkProgram)(GLuint program);
+static void   (APIENTRY *_pGetProgramiv)(GLuint program, GLenum pname, GLint* params);
+static void   (APIENTRY *_pUseProgram)(GLuint program);
+static void   (APIENTRY *_pDeleteProgram)(GLuint program);
+static GLint  (APIENTRY *_pGetUniformLocation)(GLuint program, const char* name);
+static void   (APIENTRY *_pUniform1i)(GLint location, GLint v0);
+static void   (APIENTRY *_pUniform2f)(GLint location, float v0, float v1);
+static void   (APIENTRY *_pCopyTexSubImage2D)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
+
+static struct PostShader {
+	cc_bool tried, ready;
+	GLuint prog, tex;
+	GLint locTex, locTexel, locExtent;
+	int texW, texH; /* tamano de la textura (potencia de 2) */
+} post;
+
+static const char* post_vertex =
+	"void main() {\n"
+	"	gl_Position    = gl_Vertex;\n"
+	"	gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+	"}\n";
+
+static const char* post_fragment =
+	"uniform sampler2D tex;\n"
+	"uniform vec2 texel;\n"
+	"uniform vec2 extent;\n"
+	"void main() {\n"
+	"	vec2 uv = gl_TexCoord[0].xy;\n"
+	"	vec2 lo = texel * 0.5;\n"
+	"	vec2 hi = extent - lo;\n"
+	"	vec3 c  = texture2D(tex, uv).rgb;\n"
+	/* nitidez suave: se compara con el promedio de los vecinos */
+	"	vec2 o  = texel * 1.5;\n"
+	"	vec3 b  = texture2D(tex, clamp(uv + vec2( o.x, 0.0), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2(-o.x, 0.0), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2(0.0,  o.y), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2(0.0, -o.y), lo, hi)).rgb;\n"
+	"	vec3 col = c + (c - b * 0.25) * 0.30;\n"
+	/* brillo suave: las zonas muy claras de alrededor se difuminan sobre la imagen */
+	"	vec2 g  = texel * 4.0;\n"
+	"	vec3 gl = texture2D(tex, clamp(uv + vec2( g.x,  g.y), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2(-g.x,  g.y), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2( g.x, -g.y), lo, hi)).rgb\n"
+	"	        + texture2D(tex, clamp(uv + vec2(-g.x, -g.y), lo, hi)).rgb;\n"
+	"	gl *= 0.25;\n"
+	"	col += gl * max(dot(gl, vec3(0.299, 0.587, 0.114)) - 0.65, 0.0) * 0.9;\n"
+	/* color: un poco mas de saturacion y contraste, tono calido */
+	"	float luma = dot(col, vec3(0.299, 0.587, 0.114));\n"
+	"	col = mix(vec3(luma), col, 1.18);\n"
+	"	col = (col - 0.5) * 1.06 + 0.5;\n"
+	"	col *= vec3(1.03, 1.0, 0.96);\n"
+	/* vineta suave en las esquinas */
+	"	vec2 p = uv / extent - 0.5;\n"
+	"	col *= 1.0 - dot(p, p) * 0.45;\n"
+	"	gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);\n"
+	"}\n";
+
+#define POST_FUNC(var, name) { void* addr = GLContext_GetAddress(name); if (!addr) return false; *(void**)&(var) = addr; }
+
+static cc_bool Post_LoadFunctions(void) {
+	POST_FUNC(_pCreateShader,       "glCreateShader");
+	POST_FUNC(_pShaderSource,       "glShaderSource");
+	POST_FUNC(_pCompileShader,      "glCompileShader");
+	POST_FUNC(_pGetShaderiv,        "glGetShaderiv");
+	POST_FUNC(_pDeleteShader,       "glDeleteShader");
+	POST_FUNC(_pCreateProgram,      "glCreateProgram");
+	POST_FUNC(_pAttachShader,       "glAttachShader");
+	POST_FUNC(_pLinkProgram,        "glLinkProgram");
+	POST_FUNC(_pGetProgramiv,       "glGetProgramiv");
+	POST_FUNC(_pUseProgram,         "glUseProgram");
+	POST_FUNC(_pDeleteProgram,      "glDeleteProgram");
+	POST_FUNC(_pGetUniformLocation, "glGetUniformLocation");
+	POST_FUNC(_pUniform1i,          "glUniform1i");
+	POST_FUNC(_pUniform2f,          "glUniform2f");
+	POST_FUNC(_pCopyTexSubImage2D,  "glCopyTexSubImage2D");
+	return true;
+}
+
+static GLuint Post_Compile(GLenum type, const char* source) {
+	GLuint shader = _pCreateShader(type);
+	GLint status  = 0;
+	if (!shader) return 0;
+
+	_pShaderSource(shader, 1, &source, NULL);
+	_pCompileShader(shader);
+	_pGetShaderiv(shader, GL_COMPILE_STATUS, &status);
+
+	if (!status) { _pDeleteShader(shader); return 0; }
+	return shader;
+}
+
+/* Compila el shader (una sola vez). Devuelve false si la GPU no lo soporta */
+static cc_bool Post_Setup(void) {
+	GLuint vs, fs;
+	GLint status = 0;
+
+	post.tried = true;
+	post.ready = false;
+	if (!Post_LoadFunctions()) return false;
+
+	vs = Post_Compile(GL_VERTEX_SHADER,   post_vertex);
+	fs = Post_Compile(GL_FRAGMENT_SHADER, post_fragment);
+	if (!vs || !fs) {
+		if (vs) _pDeleteShader(vs);
+		if (fs) _pDeleteShader(fs);
+		return false;
+	}
+
+	post.prog = _pCreateProgram();
+	_pAttachShader(post.prog, vs);
+	_pAttachShader(post.prog, fs);
+	_pLinkProgram(post.prog);
+	_pDeleteShader(vs);
+	_pDeleteShader(fs);
+
+	_pGetProgramiv(post.prog, GL_LINK_STATUS, &status);
+	if (!status) {
+		_pDeleteProgram(post.prog);
+		post.prog = 0;
+		return false;
+	}
+
+	post.locTex    = _pGetUniformLocation(post.prog, "tex");
+	post.locTexel  = _pGetUniformLocation(post.prog, "texel");
+	post.locExtent = _pGetUniformLocation(post.prog, "extent");
+
+	_glGenTextures(1, &post.tex);
+	post.texW = 0;
+	post.texH = 0;
+	post.ready = true;
+	return true;
+}
+
+/* Cuando se pierde el contexto de OpenGL, los objetos ya no existen */
+static void Post_Reset(void) {
+	post.tried = false;
+	post.ready = false;
+	post.prog  = 0;
+	post.tex   = 0;
+	post.texW  = 0;
+	post.texH  = 0;
+}
+
+cc_bool Gfx_ShadersSupported(void) {
+	if (!post.tried) Post_Setup();
+	return post.ready;
+}
+
+static int Post_Pow2(int value) {
+	int p = 1;
+	while (p < value) p <<= 1;
+	return p;
+}
+
+void Gfx_ShadersApply(void) {
+	int w = Window_Main.Width, h = Window_Main.Height;
+	int tw, th;
+	float u, v;
+	cc_bool fog, blend, atest, dtest, dwrite;
+
+	if (!Gfx_ShadersEnabled || Gfx.LostContext || w <= 0 || h <= 0) return;
+	if (!Gfx_ShadersSupported()) { Gfx_ShadersEnabled = false; return; }
+
+	tw = Post_Pow2(w);
+	th = Post_Pow2(h);
+	if (!Gfx_CheckTextureSize(tw, th, 0)) { Gfx_ShadersEnabled = false; return; }
+
+	_glEnable(GL_TEXTURE_2D);
+	_glBindTexture(GL_TEXTURE_2D, post.tex);
+	if (tw != post.texW || th != post.texH) {
+		_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+		_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		_glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		_glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+		post.texW = tw;
+		post.texH = th;
+	}
+
+	/* la imagen ya dibujada se copia a la textura */
+	_pCopyTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, 0, 0, w, h);
+
+	fog    = Gfx_GetFog();
+	blend  = gfx_alphaBlend;
+	atest  = gfx_alphaTest;
+	dtest  = gfx_depthTest;
+	dwrite = gfx_depthWrite;
+
+	Gfx_SetFog(false);
+	Gfx_SetAlphaBlending(false);
+	Gfx_SetAlphaTest(false);
+	Gfx_SetDepthTest(false);
+	Gfx_SetDepthWrite(false);
+	Gfx_LoadMatrix(MATRIX_PROJ, &Matrix_Identity);
+	Gfx_LoadMatrix(MATRIX_VIEW, &Matrix_Identity);
+
+	/* y se vuelve a dibujar sobre toda la pantalla, pasando por el shader */
+	u = w / (float)tw;
+	v = h / (float)th;
+	_pUseProgram(post.prog);
+	_pUniform1i(post.locTex, 0);
+	_pUniform2f(post.locTexel,  1.0f / tw, 1.0f / th);
+	_pUniform2f(post.locExtent, u, v);
+
+	_glBegin(GL_QUADS);
+	_glTexCoord2f(0.0f, 0.0f); _glVertex3f(-1.0f, -1.0f, 0.0f);
+	_glTexCoord2f(u,    0.0f); _glVertex3f( 1.0f, -1.0f, 0.0f);
+	_glTexCoord2f(u,    v);    _glVertex3f( 1.0f,  1.0f, 0.0f);
+	_glTexCoord2f(0.0f, v);    _glVertex3f(-1.0f,  1.0f, 0.0f);
+	_glEnd();
+	_pUseProgram(0);
+
+	Gfx_SetFog(fog);
+	Gfx_SetAlphaBlending(blend);
+	Gfx_SetAlphaTest(atest);
+	Gfx_SetDepthTest(dtest);
+	Gfx_SetDepthWrite(dwrite);
+}
+
+
+static void Gfx_FreeState(void) {
+	Post_Reset();
+	FreeDefaultResources();
+}
 static void Gfx_RestoreState(void) {
 	InitDefaultResources();
 	_glEnableClientState(GL_VERTEX_ARRAY);
@@ -414,6 +677,7 @@ static void Gfx_RestoreState(void) {
 	gfx_fogMode    = -1;
 
 	_glHint(GL_FOG_HINT, GL_NICEST);
+	_glDisable(0x0BD0); /* GL_DITHER, no hace falta con colores de 32 bits */
 #if defined CC_BUILD_SYMBIAN
 	_glHint(GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST);
 #endif

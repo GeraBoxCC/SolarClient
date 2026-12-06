@@ -17,6 +17,9 @@
 #include "Utils.h"
 #include "LBackend.h"
 #include "Http.h"
+#include "TexturePack.h"
+#include "Stream.h"
+#include "Bitmap.h"
 #include "Game.h"
 #include "main.h"
 
@@ -175,6 +178,7 @@ static void SwitchToDirectConnect(void* w) { DirectConnectScreen_SetActive(); }
 static void SwitchToMain(void* w)          { MainScreen_SetActive(); }
 static void SwitchToSettings(void* w)      { SettingsScreen_SetActive(); }
 static void SwitchToThemes(void* w)        { ThemesScreen_SetActive(); }
+static void SwitchToShots(void* w)         { ShotsScreen_SetActive(); }
 static void SwitchToUpdates(void* w)       { UpdatesScreen_SetActive(); }
 
 
@@ -1436,24 +1440,28 @@ void ServersScreen_SetActive(void) {
 *#########################################################################################################################*/
 static struct SettingsScreen {
 	LScreen_Layout
-	struct LButton btnMode, btnColours, btnBack;
-	struct LLabel  lblMode, lblColours;
+	struct LButton btnMode, btnColours, btnShots, btnCache, btnBack;
+	struct LLabel  lblMode, lblColours, lblShots, lblCache;
 	struct LCheckbox cbExtra, cbEmpty, cbScale;
 	struct LLine sep;
 } SettingsScreen CC_BIG_VAR;
 
-#define SETTINGS_SCREEN_MAX_WIDGETS 9
+#define SETTINGS_SCREEN_MAX_WIDGETS 14
 static struct LWidget* settings_widgets[SETTINGS_SCREEN_MAX_WIDGETS];
 
-LAYOUTS set_btnMode[]    = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE,  -70 } };
-LAYOUTS set_lblMode[]    = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE,  -70 } };
-LAYOUTS set_btnColours[] = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE,  -20 } };
-LAYOUTS set_lblColours[] = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE,  -20 } };
+LAYOUTS set_btnMode[]    = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE, -125 } };
+LAYOUTS set_lblMode[]    = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE, -125 } };
+LAYOUTS set_btnColours[] = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE,  -80 } };
+LAYOUTS set_lblColours[] = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE,  -80 } };
+LAYOUTS set_btnShots[]   = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE,  -35 } };
+LAYOUTS set_lblShots[]   = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE,  -35 } };
+LAYOUTS set_btnCache[]   = { { ANCHOR_CENTRE,     -135 }, { ANCHOR_CENTRE,   10 } };
+LAYOUTS set_lblCache[]   = { { ANCHOR_CENTRE_MIN,  -70 }, { ANCHOR_CENTRE,   10 } };
 
-LAYOUTS set_sep[]     = { { ANCHOR_CENTRE,        0 }, { ANCHOR_CENTRE,  15 } };
-LAYOUTS set_cbExtra[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE,  44 } };
-LAYOUTS set_cbEmpty[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE,  84 } };
-LAYOUTS set_cbScale[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE, 124 } };
+LAYOUTS set_sep[]     = { { ANCHOR_CENTRE,        0 }, { ANCHOR_CENTRE,  38 } };
+LAYOUTS set_cbExtra[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE,  58 } };
+LAYOUTS set_cbEmpty[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE,  92 } };
+LAYOUTS set_cbScale[] = { { ANCHOR_CENTRE_MIN, -190 }, { ANCHOR_CENTRE, 126 } };
 LAYOUTS set_btnBack[] = { { ANCHOR_CENTRE,        0 }, { ANCHOR_CENTRE, 170 } };
 
 
@@ -1483,6 +1491,16 @@ static void SettingsScreen_DPIScaling(struct LCheckbox* w) {
 #endif
 }
 
+static void SettingsScreen_ClearCache(void* w) {
+	struct SettingsScreen* s = &SettingsScreen;
+	cc_string str; char strBuffer[STRING_SIZE];
+	int count = TextureCache_Clear();
+
+	String_InitArray(str, strBuffer);
+	String_Format1(&str, "&aCache limpiada (%i archivos)", &count);
+	LLabel_SetText(&s->lblCache, &str);
+}
+
 static void SettingsScreen_AddWidgets(struct SettingsScreen* s) {
 	LLine_Add(s,   &s->sep, 380, set_sep);
 	LButton_Add(s, &s->btnMode, 110, 35, "Modo", 
@@ -1502,6 +1520,13 @@ static void SettingsScreen_AddWidgets(struct SettingsScreen* s) {
 	LCheckbox_Add(s, &s->cbExtra, "Cerrar launcher al jugar", 
 				SettingsScreen_AutoClose,       set_cbExtra);
 #endif
+
+	LButton_Add(s, &s->btnShots, 110, 35, "Capturas", 
+				SwitchToShots, set_btnShots);
+	LLabel_Add(s,  &s->lblShots, "&eMira tus capturas de pantalla", set_lblShots);
+	LButton_Add(s, &s->btnCache, 110, 35, "Cache", 
+				SettingsScreen_ClearCache, set_btnCache);
+	LLabel_Add(s,  &s->lblCache, "&eLimpia la cache de texturas", set_lblCache);
 
 	LCheckbox_Add(s, &s->cbEmpty, "Mostrar servidores vacios", 
 				SettingsScreen_ShowEmpty,  set_cbEmpty);
@@ -1534,6 +1559,219 @@ void SettingsScreen_SetActive(void) {
 
 	s->Activated      = SettingsScreen_Activated;
 	s->title          = "Opciones";
+	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
+
+	Launcher_SetScreen((struct LScreen*)s);
+}
+
+
+/*########################################################################################################################*
+*---------------------------------------------------------ShotsScreen-----------------------------------------------------*
+*#########################################################################################################################*/
+static struct ShotsScreen {
+	LScreen_Layout
+	struct LButton btnPrev, btnNext, btnBack;
+	struct LLabel  lblName, lblInfo;
+	struct StringsBuffer files;
+	struct Bitmap bmp;
+	int index;
+} ShotsScreen CC_BIG_VAR;
+
+#define SHOTS_SCREEN_MAX_WIDGETS 5
+static struct LWidget* shots_widgets[SHOTS_SCREEN_MAX_WIDGETS];
+
+LAYOUTS shots_btnPrev[] = { { ANCHOR_CENTRE, -150 }, { ANCHOR_CENTRE, 170 } };
+LAYOUTS shots_btnBack[] = { { ANCHOR_CENTRE,    0 }, { ANCHOR_CENTRE, 170 } };
+LAYOUTS shots_btnNext[] = { { ANCHOR_CENTRE,  150 }, { ANCHOR_CENTRE, 170 } };
+LAYOUTS shots_lblName[] = { { ANCHOR_CENTRE,    0 }, { ANCHOR_CENTRE, 118 } };
+LAYOUTS shots_lblInfo[] = { { ANCHOR_CENTRE,    0 }, { ANCHOR_CENTRE, 140 } };
+
+static void ShotsScreen_Filter(const cc_string* path, void* obj, int isDirectory) {
+	static const cc_string png = String_FromConst(".png");
+	cc_string relPath = *path;
+
+	/* Las carpetas dentro de screenshots/ no se revisan */
+	if (isDirectory) return;
+	if (!String_CaselessEnds(path, &png)) return;
+
+	Utils_UNSAFE_TrimFirstDirectory(&relPath);
+	StringsBuffer_Add((struct StringsBuffer*)obj, &relPath);
+}
+
+/* Lee las capturas, las mas nuevas primero */
+static void ShotsScreen_LoadFiles(struct ShotsScreen* s) {
+	static const cc_string dir = String_FromConst("screenshots");
+	struct StringsBuffer found;
+	cc_string entry;
+	int i;
+
+	Mem_Set(&found, 0, sizeof(found));
+	Directory_Enum(&dir, &found, ShotsScreen_Filter);
+	StringsBuffer_Sort(&found);
+
+	StringsBuffer_Clear(&s->files);
+	for (i = found.count - 1; i >= 0; i--)
+	{
+		entry = StringsBuffer_UNSAFE_Get(&found, i);
+		StringsBuffer_Add(&s->files, &entry);
+	}
+	StringsBuffer_Clear(&found);
+}
+
+static void ShotsScreen_FreeImage(struct ShotsScreen* s) {
+	Mem_Free(s->bmp.scan0);
+	s->bmp.scan0  = NULL;
+	s->bmp.width  = 0;
+	s->bmp.height = 0;
+}
+
+/* Carga la imagen actual y actualiza los textos */
+static void ShotsScreen_Load(struct ShotsScreen* s) {
+	cc_string name, path, str;
+	char pathBuffer[FILENAME_SIZE], strBuffer[STRING_SIZE];
+	struct Stream stream;
+	cc_result res;
+	int n, total;
+
+	ShotsScreen_FreeImage(s);
+	if (!s->files.count) {
+		LLabel_SetConst(&s->lblName, "&eNo hay capturas en la carpeta screenshots");
+		LLabel_SetConst(&s->lblInfo, "");
+		return;
+	}
+
+	name = StringsBuffer_UNSAFE_Get(&s->files, s->index);
+	String_InitArray(path, pathBuffer);
+	String_Format1(&path, "screenshots/%s", &name);
+
+	res = Stream_OpenFile(&stream, &path);
+	if (res == 0) {
+		res = Png_Decode(&s->bmp, &stream);
+		stream.Close(&stream);
+		if (res) ShotsScreen_FreeImage(s);
+	}
+
+	String_InitArray(str, strBuffer);
+	String_Format1(&str, "&f%s", &name);
+	LLabel_SetText(&s->lblName, &str);
+
+	String_InitArray(str, strBuffer);
+	if (s->bmp.scan0) {
+		n = s->index + 1; total = s->files.count;
+		String_Format2(&str, "&e%i x %i", &s->bmp.width, &s->bmp.height);
+		String_Format2(&str, "   (%i/%i)", &n, &total);
+	} else {
+		String_AppendConst(&str, "&cNo se pudo abrir la imagen");
+	}
+	LLabel_SetText(&s->lblInfo, &str);
+}
+
+static void ShotsScreen_Step(struct ShotsScreen* s, int delta) {
+	int count = s->files.count;
+	if (count > 1) {
+		s->index = (s->index + delta + count) % count;
+		ShotsScreen_Load(s);
+	}
+	LBackend_Redraw();
+}
+static void ShotsScreen_Prev(void* w) { ShotsScreen_Step(&ShotsScreen, -1); }
+static void ShotsScreen_Next(void* w) { ShotsScreen_Step(&ShotsScreen,  1); }
+
+/* Dibuja la imagen reducida al area disponible, promediando pixeles para que se vea bien */
+static void ShotsScreen_DrawBackground(struct LScreen* s_, struct Context2D* ctx) {
+	struct ShotsScreen* s = (struct ShotsScreen*)s_;
+	struct Bitmap scaled;
+	BitmapCol* dstRow;
+	BitmapCol* srcRow;
+	BitmapCol c;
+	float scale;
+	int ax, ay, aw, ah, w, h;
+	int x, y, x0, x1, y0, y1, sx, sy, stepX, stepY, r, g, b, n;
+
+	LScreen_DrawBackground(s_, ctx);
+	if (!s->bmp.scan0) return;
+
+	ax = 20; ay = 60;
+	aw = ctx->width  - 40;
+	ah = ctx->height - 155;
+	if (aw < 16 || ah < 16) return;
+
+	scale = min(aw / (float)s->bmp.width, ah / (float)s->bmp.height);
+	if (scale > 1.0f) scale = 1.0f;
+	w = max(1, (int)(s->bmp.width  * scale));
+	h = max(1, (int)(s->bmp.height * scale));
+
+	scaled.width  = w;
+	scaled.height = h;
+	scaled.scan0  = (BitmapCol*)Mem_TryAlloc(w * h, BITMAPCOLOR_SIZE);
+	if (!scaled.scan0) return;
+
+	for (y = 0; y < h; y++)
+	{
+		y0 = (int)((cc_int64)y * s->bmp.height / h);
+		y1 = (int)((cc_int64)(y + 1) * s->bmp.height / h);
+		if (y1 <= y0) y1 = y0 + 1;
+		stepY  = max(1, (y1 - y0) / 3);
+		dstRow = Bitmap_GetRow(&scaled, y);
+
+		for (x = 0; x < w; x++)
+		{
+			x0 = (int)((cc_int64)x * s->bmp.width / w);
+			x1 = (int)((cc_int64)(x + 1) * s->bmp.width / w);
+			if (x1 <= x0) x1 = x0 + 1;
+			stepX = max(1, (x1 - x0) / 3);
+
+			r = 0; g = 0; b = 0; n = 0;
+			for (sy = y0; sy < y1 && sy < s->bmp.height; sy += stepY)
+			{
+				srcRow = Bitmap_GetRow(&s->bmp, sy);
+				for (sx = x0; sx < x1 && sx < s->bmp.width; sx += stepX)
+				{
+					c = srcRow[sx];
+					r += BitmapCol_R(c); g += BitmapCol_G(c); b += BitmapCol_B(c);
+					n++;
+				}
+			}
+			if (!n) n = 1;
+			dstRow[x] = BitmapColor_RGB(r / n, g / n, b / n);
+		}
+	}
+
+	Context2D_DrawPixels(ctx, ax + (aw - w) / 2, ay + (ah - h) / 2, &scaled);
+	Mem_Free(scaled.scan0);
+}
+
+static void ShotsScreen_Activated(struct LScreen* s_) {
+	struct ShotsScreen* s = (struct ShotsScreen*)s_;
+
+	LButton_Add(s, &s->btnPrev, 110, 35, "Anterior", ShotsScreen_Prev, shots_btnPrev);
+	LButton_Add(s, &s->btnBack, 110, 35, "Volver",   SwitchToSettings, shots_btnBack);
+	LButton_Add(s, &s->btnNext, 110, 35, "Siguiente", ShotsScreen_Next, shots_btnNext);
+	LLabel_Add(s,  &s->lblName, "", shots_lblName);
+	LLabel_Add(s,  &s->lblInfo, "", shots_lblInfo);
+
+	s->index = 0;
+	ShotsScreen_LoadFiles(s);
+	ShotsScreen_Load(s);
+}
+
+static void ShotsScreen_Deactivated(struct LScreen* s_) {
+	struct ShotsScreen* s = (struct ShotsScreen*)s_;
+	ShotsScreen_FreeImage(s);
+	StringsBuffer_Clear(&s->files);
+}
+
+void ShotsScreen_SetActive(void) {
+	struct ShotsScreen* s = &ShotsScreen;
+	LScreen_Reset((struct LScreen*)s);
+
+	s->widgets    = shots_widgets;
+	s->maxWidgets = Array_Elems(shots_widgets);
+
+	s->Activated      = ShotsScreen_Activated;
+	s->Deactivated    = ShotsScreen_Deactivated;
+	s->DrawBackground = ShotsScreen_DrawBackground;
+	s->title          = "Capturas";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);
@@ -1845,7 +2083,7 @@ void UpdatesScreen_SetActive(void) {
 	s->Activated      = UpdatesScreen_Activated;
 	s->Tick           = UpdatesScreen_Tick;
 	s->Deactivated    = UpdatesScreen_Deactivated;
-	s->title          = "Actualizar";
+	s->title          = "&eActualizar";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);

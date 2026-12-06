@@ -315,6 +315,7 @@ static void Gfx_RestoreState(void) {
 	gfx_fogEnd     = -1.0f;
 	gfx_fogDensity = -1.0f;
 	gfx_fogMode    = -1;
+	glDisable(0x0BD0); /* GL_DITHER, no hace falta con colores de 32 bits */
 
 	glAlphaFunc(GL_GREATER, 0.5f);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);

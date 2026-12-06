@@ -316,6 +316,52 @@ static void TextureCache_Init(void) {
 	EntryList_UNSAFE_Load(&lastModCache, LASTMOD_TXT);
 }
 
+#if defined CC_BUILD_WIN || defined CC_BUILD_POSIX
+static void TextureCache_DeleteEntry(const cc_string* path, void* obj, int isDirectory) {
+	int* count = (int*)obj;
+	cc_string name = *path;
+	cc_filepath raw;
+	int i;
+	if (isDirectory) return;
+
+	/* Solo se borran los archivos con numeros como nombre (el hash de la URL) */
+	Utils_UNSAFE_GetFilename(&name);
+	if (!name.length) return;
+	for (i = 0; i < name.length; i++)
+	{
+		if (name.buffer[i] < '0' || name.buffer[i] > '9') return;
+	}
+
+	Platform_EncodePath(&raw, path);
+	if (File_Delete(&raw) == 0) (*count)++;
+}
+#endif
+
+int TextureCache_Clear(void) {
+	int count = 0;
+#if defined CC_BUILD_WIN || defined CC_BUILD_POSIX
+	static const cc_string cacheDir = String_FromConst("texturecache");
+	cc_string dir; char dirBuffer[FILENAME_SIZE];
+
+	Directory_Enum(&cacheDir, &count, TextureCache_DeleteEntry);
+
+	/* Algunos sistemas (como Android) tienen una carpeta de cache aparte */
+	String_InitArray(dir, dirBuffer);
+	Directory_GetCachePath(&dir);
+	if (dir.length) {
+		String_AppendConst(&dir, "/texturecache");
+		Directory_Enum(&dir, &count, TextureCache_DeleteEntry);
+	}
+#endif
+
+	/* Sin esto, el servidor respondería "no modificado" para archivos que ya no existen */
+	StringsBuffer_Clear(&etagCache);
+	EntryList_Save(&etagCache, ETAGS_TXT);
+	StringsBuffer_Clear(&lastModCache);
+	EntryList_Save(&lastModCache, LASTMOD_TXT);
+	return count;
+}
+
 CC_INLINE static void HashUrl(cc_string* key, const cc_string* url) {
 	String_AppendUInt32(key, Utils_CRC32((const cc_uint8*)url->buffer, url->length));
 }
@@ -458,6 +504,8 @@ static void UpdateCache(struct HttpRequest* req) {
 #else
 static void TextureCache_Init(void) {
 }
+
+int TextureCache_Clear(void) { return 0; }
 
 /* Returns non-zero if given URL has been cached */
 static int IsCached(const cc_string* url) {

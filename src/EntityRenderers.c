@@ -13,9 +13,6 @@
 #include "Drawer2D.h"
 #include "Server.h"
 #include "Platform.h"
-#include "Http.h"
-#include "Stream.h"
-#include "Protocol.h"
 
 /*########################################################################################################################*
 *------------------------------------------------------Entity Shadow------------------------------------------------------*
@@ -294,174 +291,6 @@ static GfxResourceID names_VB;
 #define NAME_IS_EMPTY -30000
 #define NAME_OFFSET 3 /* offset of back layer of name above an entity */
 
-/*########################################################################################################################*
-*-----------------------------------------------------Device icons--------------------------------------------------------*
-*#########################################################################################################################*/
-/* Codigos de dispositivo, los mismos que usa el plugin SolarDevices del servidor */
-enum DeviceType {
-	DEVICE_UNKNOWN, DEVICE_COMPUTER, DEVICE_MOBILE, DEVICE_CONSOLE, DEVICE_WEB,
-	DEVICE_COUNT,
-	DEVICE_NONE = 255 /* sin icono (por ejemplo bots) */
-};
-enum DeviceIconState { DEVICE_ICON_NONE, DEVICE_ICON_LOADING, DEVICE_ICON_READY, DEVICE_ICON_FAILED };
-
-#if defined CC_BUILD_WEB
-	#define DEVICE_SELF DEVICE_WEB
-#elif defined CC_BUILD_MOBILE
-	#define DEVICE_SELF DEVICE_MOBILE
-#elif defined CC_BUILD_CONSOLE || defined CC_BUILD_PSP || defined CC_BUILD_3DS || defined CC_BUILD_SWITCH || defined CC_BUILD_WII || defined CC_BUILD_WIIU || defined CC_BUILD_GCWII || defined CC_BUILD_DREAMCAST || defined CC_BUILD_PS1 || defined CC_BUILD_PS2 || defined CC_BUILD_PS3 || defined CC_BUILD_PS4 || defined CC_BUILD_XBOX || defined CC_BUILD_XBOX360 || defined CC_BUILD_N64 || defined CC_BUILD_SATURN || defined CC_BUILD_NDS || defined CC_BUILD_PSVITA
-	#define DEVICE_SELF DEVICE_CONSOLE
-#else
-	#define DEVICE_SELF DEVICE_COMPUTER
-#endif
-
-static const char* const deviceIconFiles[DEVICE_COUNT] = {
-	"unknow.png", "computer.png", "mobile.png", "console.png", "web.png"
-};
-static struct DeviceIcon {
-	int state, reqID;
-	struct Bitmap bmp;
-} deviceIcons[DEVICE_COUNT];
-
-/* Dispositivo de cada entidad, segun su ID */
-static cc_uint8 deviceOf[ENTITIES_MAX_COUNT];
-static cc_bool deviceIconsRequested;
-#define DEVICE_ICON_TARGET_SIZE 32
-
-static void DeleteAllNameTextures(void);
-
-static void DeviceIcons_Request(void) {
-	cc_string url; char urlBuffer[MAX_URL_LEN];
-	int i;
-	deviceIconsRequested = true;
-
-	for (i = 0; i < DEVICE_COUNT; i++)
-	{
-		if (deviceIcons[i].state != DEVICE_ICON_NONE) continue;
-
-		String_InitArray(url, urlBuffer);
-		String_Format2(&url, "%c/%c", DEVICE_ICONS, deviceIconFiles[i]);
-		deviceIcons[i].reqID = Http_AsyncGetData(&url, 0);
-		deviceIcons[i].state = DEVICE_ICON_LOADING;
-	}
-}
-
-/* Revisa si ya terminaron de descargarse los iconos */
-static void DeviceIcons_Poll(void) {
-	struct HttpRequest item;
-	struct Stream mem;
-	struct DeviceIcon* icon;
-	cc_bool changed = false;
-	int i;
-
-	for (i = 0; i < DEVICE_COUNT; i++)
-	{
-		icon = &deviceIcons[i];
-		if (icon->state != DEVICE_ICON_LOADING) continue;
-		if (!Http_GetResult(icon->reqID, &item)) continue;
-
-		icon->state = DEVICE_ICON_FAILED;
-		if (item.success && item.size) {
-			Stream_ReadonlyMemory(&mem, item.data, item.size);
-
-			if (Png_Decode(&icon->bmp, &mem) == 0 && icon->bmp.width <= 64 && icon->bmp.height <= 64) {
-				icon->state = DEVICE_ICON_READY;
-			} else {
-				Mem_Free(icon->bmp.scan0);
-				icon->bmp.scan0 = NULL;
-			}
-		}
-		HttpRequest_Free(&item);
-		changed = true;
-	}
-	/* los nametags se vuelven a crear, ahora con sus iconos */
-	if (changed) DeleteAllNameTextures();
-}
-
-/* Devuelve el icono que le toca a la entidad, o NULL si no tiene (o aun no se descarga) */
-static struct Bitmap* DeviceIcons_Get(struct Entity* e) {
-	int i, type;
-	if (Server.IsSinglePlayer) return NULL;
-
-	for (i = 0; i < ENTITIES_MAX_COUNT; i++)
-	{
-		if (Entities.List[i] == e) break;
-	}
-	if (i == ENTITIES_MAX_COUNT) return NULL;
-
-	type = deviceOf[i];
-	if (type == DEVICE_NONE) return NULL;
-	if (type >= DEVICE_COUNT) type = DEVICE_UNKNOWN;
-
-	if (!deviceIconsRequested) DeviceIcons_Request();
-	if (deviceIcons[type].state != DEVICE_ICON_READY) return NULL;
-	return &deviceIcons[type].bmp;
-}
-
-/* Dibuja el icono ampliado con pixeles nitidos (sin suavizado), con una sombra como la del nombre */
-static void DeviceIcons_Draw(struct Context2D* ctx, struct Bitmap* icon, int x, int y, int scale, BitmapCol shadow) {
-	BitmapCol* dstRow;
-	BitmapCol* srcRow;
-	BitmapCol c;
-	int pass, ix, iy, dx, dy, offset;
-
-	for (pass = 0; pass < 2; pass++)
-	{
-		offset = pass == 0 ? NAME_OFFSET : 0;
-
-		for (iy = 0; iy < icon->height * scale; iy++)
-		{
-			dy = y + offset + iy;
-			if (dy < 0 || dy >= ctx->height) continue;
-
-			dstRow = Bitmap_GetRow(&ctx->bmp, dy);
-			srcRow = Bitmap_GetRow(icon, iy / scale);
-
-			for (ix = 0; ix < icon->width * scale; ix++)
-			{
-				dx = x + offset + ix;
-				if (dx < 0 || dx >= ctx->width) continue;
-
-				c = srcRow[ix / scale];
-				if (BitmapCol_A(c) < 128) continue;
-				dstRow[dx] = pass == 0 ? shadow : BitmapCol_Make(BitmapCol_R(c), BitmapCol_G(c), BitmapCol_B(c), 255);
-			}
-		}
-	}
-}
-
-/* El servidor avisa el dispositivo de un jugador: data[0] = ID de la entidad, data[1] = dispositivo */
-static void DeviceIcons_OnPluginMessage(void* obj, cc_uint8 channel, cc_uint8* data) {
-	struct Entity* e;
-	if (channel != DEVICE_PM_CHANNEL) return;
-	if (data[0] >= ENTITIES_MAX_COUNT || data[0] == ENTITIES_SELF_ID) return;
-	if (deviceOf[data[0]] == data[1]) return;
-
-	deviceOf[data[0]] = data[1];
-	e = Entities.List[data[0]];
-	if (e) EntityNames_Delete(e);
-}
-
-static void DeviceIcons_OnEntityRemoved(void* obj, int id) {
-	if (id >= 0 && id < ENTITIES_MAX_COUNT && id != ENTITIES_SELF_ID) deviceOf[id] = DEVICE_UNKNOWN;
-}
-
-/* Al entrar a un mapa, el cliente le avisa al servidor desde que dispositivo juega */
-static void DeviceIcons_OnMapLoaded(void* obj) {
-	cc_uint8 data[64];
-	if (Server.IsSinglePlayer) return;
-
-	Mem_Set(data, 0, sizeof(data));
-	data[1] = DEVICE_SELF;
-	CPE_SendPluginMessage(DEVICE_PM_CHANNEL, data);
-}
-
-static void DeviceIcons_Reset(void* obj) {
-	Mem_Set(deviceOf, 0, sizeof(deviceOf));
-	deviceOf[ENTITIES_SELF_ID] = DEVICE_SELF;
-}
-
-
 static void MakeNameTexture(struct Entity* e) {
 	cc_string colorlessName; char colorlessBuffer[STRING_SIZE];
 	BitmapCol shadowColor = BitmapCol_Make(80, 80, 80, 255);
@@ -470,9 +299,7 @@ static void MakeNameTexture(struct Entity* e) {
 	struct DrawTextArgs args;
 	struct FontDesc font;
 	struct Context2D ctx;
-	struct Bitmap* icon;
-	int width, height, textHeight;
-	int iconScale = 0, iconW = 0, iconH = 0, textX = 0, textY = 0;
+	int width, height;
 	cc_string name;
 
 	/* Names are always drawn using default.png font */
@@ -484,29 +311,13 @@ static void MakeNameTexture(struct Entity* e) {
 	DrawTextArgs_Make(&args, &name, &font, false);
 	width = Drawer2D_TextWidth(&args);
 
-	/* En multijugador, se dibuja el icono del dispositivo a la izquierda del nombre */
-	icon = DeviceIcons_Get(e);
-	if (icon) {
-		iconScale = max(1, DEVICE_ICON_TARGET_SIZE / max(1, icon->height));
-		iconW = icon->width  * iconScale;
-		iconH = icon->height * iconScale;
-	}
-
 	if (!width) {
 		e->NameTex.ID = 0;
 		e->NameTex.x  = NAME_IS_EMPTY;
 	} else {
 		String_InitArray(colorlessName, colorlessBuffer);
-		textHeight = Drawer2D_TextHeight(&args);
-		height     = textHeight;
-		if (icon) {
-			textX   = iconW + 4;
-			width  += textX;
-			height  = max(textHeight, iconH);
-			textY   = (height - textHeight) / 2;
-		}
-		width  += NAME_OFFSET;
-		height += NAME_OFFSET;
+		width  += NAME_OFFSET; 
+		height = Drawer2D_TextHeight(&args) + NAME_OFFSET;
 
 		Context2D_Alloc(&ctx, width, height);
 		{
@@ -515,12 +326,11 @@ static void MakeNameTexture(struct Entity* e) {
 			Drawer2D.Colors['f'] = shadowColor;
 			Drawer2D_WithoutColors(&colorlessName, &name);
 			args.text = colorlessName;
-			Context2D_DrawText(&ctx, &args, textX + NAME_OFFSET, textY + NAME_OFFSET);
+			Context2D_DrawText(&ctx, &args, NAME_OFFSET, NAME_OFFSET);
 
 			Drawer2D.Colors['f'] = origWhiteColor;
 			args.text = name;
-			Context2D_DrawText(&ctx, &args, textX, textY);
-			if (icon) DeviceIcons_Draw(&ctx, icon, 0, (height - NAME_OFFSET - iconH) / 2, iconScale, shadowColor);
+			Context2D_DrawText(&ctx, &args, 0, 0);
 		}
 		Context2D_MakeTexture(&e->NameTex, &ctx);
 		Context2D_Free(&ctx);
@@ -586,7 +396,6 @@ void EntityNames_Render(void) {
 	if (Entities.NamesMode == NAME_MODE_NONE) return;
 	if (Server.IsSinglePlayer && Game_NumStates == 1) return;
 
-	DeviceIcons_Poll();
 	closestEntityId = Entities_GetClosest(&p->Base);
 	if (!p->Hacks.CanSeeAllNames || Entities.NamesMode != NAME_MODE_ALL) return;
 
@@ -671,25 +480,10 @@ static void EntityRenderers_ContextLost(void* obj) {
 static void EntityRenderers_Init(void) {
 	Event_Register_(&GfxEvents.ContextLost,  NULL, EntityRenderers_ContextLost);
 	Event_Register_(&ChatEvents.FontChanged, NULL, EntityNames_ChatFontChanged);
-
-	Event_Register_(&NetEvents.PluginMessageReceived, NULL, DeviceIcons_OnPluginMessage);
-	Event_Register_(&EntityEvents.Removed,            NULL, DeviceIcons_OnEntityRemoved);
-	Event_Register_(&WorldEvents.MapLoaded,           NULL, DeviceIcons_OnMapLoaded);
-	Event_Register_(&NetEvents.Disconnected,          NULL, DeviceIcons_Reset);
-	DeviceIcons_Reset(NULL);
 }
 
 static void EntityRenderers_Free(void) {
-	int i;
 	EntityRenderers_ContextLost(NULL);
-
-	for (i = 0; i < DEVICE_COUNT; i++)
-	{
-		Mem_Free(deviceIcons[i].bmp.scan0);
-		deviceIcons[i].bmp.scan0 = NULL;
-		deviceIcons[i].state     = DEVICE_ICON_NONE;
-	}
-	deviceIconsRequested = false;
 }
 
 struct IGameComponent EntityRenderers_Component = {

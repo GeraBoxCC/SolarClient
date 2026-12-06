@@ -86,9 +86,6 @@ CC_VAR extern struct _GfxData {
 	cc_uint8 ScissorAlignment;
 	/* Default index buffer for a triangle list representing quads */
 	GfxResourceID DefaultIb;
-	/* Size of the render target (usually back buffer) that contents are drawn to */ 
-	/* NOTE: Most backends do not allow setting custom back buffer sizes (e.g. OpenGL) */
-	int TargetWidth, TargetHeight;
 } Gfx;
 
 /* Backend has no support at all for non power of two textures */
@@ -497,6 +494,14 @@ cc_result Gfx_TakeScreenshot(struct Stream* output);
 /* Returns whether legacy rendering mode for borders/sky/clouds is needed */
 cc_bool Gfx_WarnIfNecessary(void);
 cc_bool Gfx_GetUIOptions(struct MenuOptionsScreen* s);
+
+/* Shaders (efectos de pantalla completa). Solo estan disponibles con el renderizador OpenGL 1.x/2.0+ */
+/* Si esta activado por el usuario (opcion "gfx-shaders") */
+extern cc_bool Gfx_ShadersEnabled;
+/* Devuelve si la GPU y el renderizador actual pueden usar shaders */
+cc_bool Gfx_ShadersSupported(void);
+/* Aplica los shaders a la imagen ya dibujada. Se llama justo antes de dibujar la interfaz 2D */
+void Gfx_ShadersApply(void);
 /* Gets information about the user's GPU and graphics backend state */
 /* Backend state may include depth buffer bits, total free memory, etc */
 /* NOTE: Each line is separated by \n */
@@ -504,7 +509,7 @@ void Gfx_GetApiInfo(cc_string* info);
 
 /* Updates state when the window's dimensions have changed */
 /* NOTE: This may require recreating the context depending on the backend */
-void Gfx_OnWindowResize(void);
+void Gfx_OnWindowResize(int width, int height);
 
 /* Anaglyph 3D rendering support */
 void Gfx_Set3DLeft( struct Matrix* proj, struct Matrix* view);

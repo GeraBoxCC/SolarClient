@@ -91,6 +91,9 @@ void TextureUrls_Accept(const cc_string* url);
 void TextureUrls_Deny(const cc_string* url);
 /* Clears the list of denied URLs, returning number removed. */
 int TextureUrls_ClearDenied(void);
+/* Borra los archivos de la cache de texturas (los que tienen numeros como nombre) */
+/*  y las listas de etags. Devuelve la cantidad de archivos borrados */
+int TextureCache_Clear(void);
 
 /* Request ID of texture pack currently being downloaded */
 extern int TexturePack_ReqID;
