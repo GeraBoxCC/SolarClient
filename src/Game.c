@@ -362,6 +362,7 @@ static void Game_WarnFunc(const cc_string* msg) {
 }
 
 static void LoadOptions(void) {
+	Gfx_ShadersEnabled = Options_GetBool("gfx-shaders", false);
 	Game_ClassicMode  = Options_GetBool(OPT_CLASSIC_MODE,  false);
 	Game_ClassicHacks = Options_GetBool(OPT_CLASSIC_HACKS, false);
 	Game_Anaglyph3D   = Options_GetBool(OPT_ANAGLYPH3D,    false);
@@ -679,6 +680,12 @@ static CC_INLINE void Game_DrawFrame(float delta, float t) {
 	} else {
 		RayTracer_SetInvalid(&Game_SelectedPos);
 	}
+
+#ifdef CC_BUILD_SPLITSCREEN
+	if (Game_NumStates <= 1) Gfx_ShadersApply();
+#else
+	Gfx_ShadersApply();
+#endif
 
 	Gfx_Begin2D(Game.Width, Game.Height);
 	Gui_RenderGui(delta);

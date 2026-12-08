@@ -2083,7 +2083,7 @@ void UpdatesScreen_SetActive(void) {
 	s->Activated      = UpdatesScreen_Activated;
 	s->Tick           = UpdatesScreen_Tick;
 	s->Deactivated    = UpdatesScreen_Deactivated;
-	s->title          = "&eActualizar";
+	s->title          = "Actualizar";
 	s->onEscapeWidget = (struct LWidget*)&s->btnBack;
 
 	Launcher_SetScreen((struct LScreen*)s);

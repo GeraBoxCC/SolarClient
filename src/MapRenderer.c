@@ -277,34 +277,47 @@ static void RenderTranslucentBatch(int batch) {
 
 void MapRenderer_RenderTranslucent(float delta) {
 	int vertices, batch;
+	cc_bool singlePass;
 	if (!mapChunks) return;
 
-	/* First fill depth buffer */
-	vertices = Game_Vertices;
-	Gfx_SetVertexFormat(VERTEX_FORMAT_TEXTURED);
-	Gfx_SetAlphaBlending(false);
-	Gfx_DepthOnlyRendering(true);
+	/* En GPUs limitadas (Intel, render por software) se dibuja el agua en un solo paso, */
+	/*  sin el paso previo que llena el buffer de profundidad. Es casi la mitad de trabajo */
+	singlePass = (Gfx.Limitations & (GFX_LIMIT_VERTEX_ONLY_FOG | GFX_LIMIT_MINIMAL)) != 0;
 
-	for (batch = 0; batch < MapRenderer_1DUsedCount; batch++) 
-	{
-		if (tranPartsCount[batch] <= 0) continue;
-		if (hasTranParts[batch] || checkTranParts[batch]) {
-			RenderTranslucentBatch(batch);
-			checkTranParts[batch] = false;
+	if (!singlePass) {
+		/* First fill depth buffer */
+		vertices = Game_Vertices;
+		Gfx_SetVertexFormat(VERTEX_FORMAT_TEXTURED);
+		Gfx_SetAlphaBlending(false);
+		Gfx_DepthOnlyRendering(true);
+
+		for (batch = 0; batch < MapRenderer_1DUsedCount; batch++) 
+		{
+			if (tranPartsCount[batch] <= 0) continue;
+			if (hasTranParts[batch] || checkTranParts[batch]) {
+				RenderTranslucentBatch(batch);
+				checkTranParts[batch] = false;
+			}
 		}
+		Game_Vertices = vertices;
 	}
-	Game_Vertices = vertices;
 
 	/* Then actually draw the transluscent blocks */
+	Gfx_SetVertexFormat(VERTEX_FORMAT_TEXTURED);
 	Gfx_SetAlphaBlending(true);
 	Gfx_DepthOnlyRendering(false);
-	Gfx_SetDepthWrite(false); /* already calculated depth values in depth pass */
+	Gfx_SetDepthWrite(singlePass); /* con el paso previo, la profundidad ya esta calculada */
 
 	Gfx_EnableMipmaps();
 	for (batch = 0; batch < MapRenderer_1DUsedCount; batch++) 
 	{
 		if (tranPartsCount[batch] <= 0) continue;
-		if (!hasTranParts[batch]) continue;
+		if (singlePass) {
+			if (!hasTranParts[batch] && !checkTranParts[batch]) continue;
+			checkTranParts[batch] = false;
+		} else {
+			if (!hasTranParts[batch]) continue;
+		}
 
 		Atlas1D_Bind(batch);
 		RenderTranslucentBatch(batch);
