@@ -8,6 +8,7 @@
 #include "_GraphicsBase.h"
 #include "Errors.h"
 #include "Window.h"
+#include "Options.h"
 
 #if defined CC_BUILD_WIN
 	#define CC_BUILD_GL11_FALLBACK
@@ -402,8 +403,11 @@ void Gfx_DisableTextureOffset(void) { Gfx_LoadMatrix(2, &Matrix_Identity); }
 *---------------------------------------------------Shaders (postprocesado)-----------------------------------------------*
 *#########################################################################################################################*/
 /* Efecto de pantalla completa: despues de dibujar el mundo, se copia la imagen a una textura y se */
-/* vuelve a dibujar con un shader (nitidez, brillo suave, color y vineta). Usa pocas muestras para  */
-/* no pesar demasiado. Necesita OpenGL 2.0 o mayor; si la GPU no lo soporta, simplemente no se usa. */
+/* vuelve a dibujar con brillo suave y vineta. Hay dos modos:                                       */
+/*  - Modo shader (GLSL): ademas mejora el color y la nitidez. Solo en GPUs con un compilador GLSL   */
+/*    confiable (algunos drivers viejos, como Intel GMA, se cierran al compilar shaders).            */
+/*  - Modo compatible: usa solo funciones basicas de OpenGL (mezcla de colores), sin GLSL.           */
+/* Si el juego llega a cerrarse mientras compila el shader, la proxima vez se usa el modo compatible. */
 cc_bool Gfx_ShadersEnabled;
 
 #ifndef GL_FRAGMENT_SHADER
@@ -430,6 +434,22 @@ cc_bool Gfx_ShadersEnabled;
 #ifndef GL_CLAMP_TO_EDGE
 #define GL_CLAMP_TO_EDGE   0x812F
 #endif
+#ifndef GL_ZERO
+#define GL_ZERO            0x0000
+#endif
+#ifndef GL_ONE
+#define GL_ONE             0x0001
+#endif
+#ifndef GL_DST_COLOR
+#define GL_DST_COLOR       0x0306
+#endif
+#ifndef GL_TRIANGLE_FAN
+#define GL_TRIANGLE_FAN    0x0006
+#endif
+
+/* Opcion que se guarda mientras se compila el shader. Si el juego se cierra en ese momento, */
+/* queda guardada y la proxima vez ya no se intenta usar GLSL en esta GPU. */
+#define POST_GUARD_KEY "gfx-shaders-testing"
 
 static GLuint (APIENTRY *_pCreateShader)(GLenum type);
 static void   (APIENTRY *_pShaderSource)(GLuint shader, GLsizei count, const char** string, const GLint* length);
@@ -448,42 +468,43 @@ static void   (APIENTRY *_pUniform2f)(GLint location, float v0, float v1);
 static void   (APIENTRY *_pCopyTexSubImage2D)(GLenum target, GLint level, GLint xoffset, GLint yoffset, GLint x, GLint y, GLsizei width, GLsizei height);
 
 static struct PostShader {
-	cc_bool tried, ready;
+	cc_bool tried, ready, glsl;
 	GLuint prog, tex;
 	GLint locTex, locTexel, locExtent;
 	int texW, texH; /* tamano de la textura (potencia de 2) */
 } post;
 
 static const char* post_vertex =
+	"varying vec2 uv;\n"
 	"void main() {\n"
-	"	gl_Position    = gl_Vertex;\n"
-	"	gl_TexCoord[0] = gl_MultiTexCoord0;\n"
+	"	gl_Position = gl_Vertex;\n"
+	"	uv = gl_MultiTexCoord0.xy;\n"
 	"}\n";
 
 static const char* post_fragment =
 	"uniform sampler2D tex;\n"
 	"uniform vec2 texel;\n"
 	"uniform vec2 extent;\n"
+	"varying vec2 uv;\n"
 	"void main() {\n"
-	"	vec2 uv = gl_TexCoord[0].xy;\n"
-	"	vec2 lo = texel * 0.5;\n"
-	"	vec2 hi = extent - lo;\n"
+	"	vec2 hi = extent - texel * 0.5;\n"
 	"	vec3 c  = texture2D(tex, uv).rgb;\n"
 	/* nitidez suave: se compara con el promedio de los vecinos */
 	"	vec2 o  = texel * 1.5;\n"
-	"	vec3 b  = texture2D(tex, clamp(uv + vec2( o.x, 0.0), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2(-o.x, 0.0), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2(0.0,  o.y), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2(0.0, -o.y), lo, hi)).rgb;\n"
+	"	vec3 b  = texture2D(tex, min(uv + vec2( o.x, 0.0), hi)).rgb;\n"
+	"	b += texture2D(tex, min(uv - vec2( o.x, 0.0), hi)).rgb;\n"
+	"	b += texture2D(tex, min(uv + vec2(0.0,  o.y), hi)).rgb;\n"
+	"	b += texture2D(tex, min(uv - vec2(0.0,  o.y), hi)).rgb;\n"
 	"	vec3 col = c + (c - b * 0.25) * 0.30;\n"
 	/* brillo suave: las zonas muy claras de alrededor se difuminan sobre la imagen */
 	"	vec2 g  = texel * 4.0;\n"
-	"	vec3 gl = texture2D(tex, clamp(uv + vec2( g.x,  g.y), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2(-g.x,  g.y), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2( g.x, -g.y), lo, hi)).rgb\n"
-	"	        + texture2D(tex, clamp(uv + vec2(-g.x, -g.y), lo, hi)).rgb;\n"
-	"	gl *= 0.25;\n"
-	"	col += gl * max(dot(gl, vec3(0.299, 0.587, 0.114)) - 0.65, 0.0) * 0.9;\n"
+	"	vec3 glow = texture2D(tex, min(uv + g, hi)).rgb;\n"
+	"	glow += texture2D(tex, min(uv - g, hi)).rgb;\n"
+	"	glow += texture2D(tex, min(uv + vec2( g.x, -g.y), hi)).rgb;\n"
+	"	glow += texture2D(tex, min(uv + vec2(-g.x,  g.y), hi)).rgb;\n"
+	"	glow *= 0.25;\n"
+	"	float bright = max(dot(glow, vec3(0.299, 0.587, 0.114)) - 0.65, 0.0);\n"
+	"	col += glow * bright * 0.9;\n"
 	/* color: un poco mas de saturacion y contraste, tono calido */
 	"	float luma = dot(col, vec3(0.299, 0.587, 0.114));\n"
 	"	col = mix(vec3(luma), col, 1.18);\n"
@@ -497,7 +518,45 @@ static const char* post_fragment =
 
 #define POST_FUNC(var, name) { void* addr = GLContext_GetAddress(name); if (!addr) return false; *(void**)&(var) = addr; }
 
-static cc_bool Post_LoadFunctions(void) {
+static cc_bool Post_Contains(const char* str, const char* part) {
+	int i, j;
+	char c;
+	if (!str) return false;
+
+	for (i = 0; str[i]; i++)
+	{
+		for (j = 0; part[j]; j++)
+		{
+			c = str[i + j];
+			if (!c) return false;
+			if (c >= 'A' && c <= 'Z') c += 'a' - 'A';
+			if (c != part[j]) break;
+		}
+		if (!part[j]) return true;
+	}
+	return false;
+}
+
+/* Algunos drivers de Intel viejos (GMA, "Express Chipset") se cierran al compilar shaders */
+static cc_bool Post_GlslAllowed(void) {
+	const char* vendor   = (const char*)_glGetString(GL_VENDOR);
+	const char* renderer = (const char*)_glGetString(GL_RENDERER);
+
+	if (Options_GetBool(POST_GUARD_KEY, false)) return false;
+	if (Post_Contains(renderer, "software") || Post_Contains(renderer, "generic")) return false;
+
+	if (Post_Contains(vendor, "intel") || Post_Contains(renderer, "intel")) {
+		if (Post_Contains(renderer, "express") || Post_Contains(renderer, "chipset")) return false;
+		if (Post_Contains(renderer, "gma")     || Post_Contains(renderer, "4 series")) return false;
+		if (Post_Contains(renderer, "945")     || Post_Contains(renderer, "965")) return false;
+		if (Post_Contains(renderer, "g33")     || Post_Contains(renderer, "g41")) return false;
+		if (Post_Contains(renderer, "g45")     || Post_Contains(renderer, "q45")) return false;
+		if (Post_Contains(renderer, "q35")     || Post_Contains(renderer, "x3100")) return false;
+	}
+	return true;
+}
+
+static cc_bool Post_LoadGlslFunctions(void) {
 	POST_FUNC(_pCreateShader,       "glCreateShader");
 	POST_FUNC(_pShaderSource,       "glShaderSource");
 	POST_FUNC(_pCompileShader,      "glCompileShader");
@@ -512,7 +571,6 @@ static cc_bool Post_LoadFunctions(void) {
 	POST_FUNC(_pGetUniformLocation, "glGetUniformLocation");
 	POST_FUNC(_pUniform1i,          "glUniform1i");
 	POST_FUNC(_pUniform2f,          "glUniform2f");
-	POST_FUNC(_pCopyTexSubImage2D,  "glCopyTexSubImage2D");
 	return true;
 }
 
@@ -529,44 +587,56 @@ static GLuint Post_Compile(GLenum type, const char* source) {
 	return shader;
 }
 
-/* Compila el shader (una sola vez). Devuelve false si la GPU no lo soporta */
-static cc_bool Post_Setup(void) {
+/* Intenta preparar el shader GLSL. Si algo falla, se usa el modo compatible */
+static void Post_SetupGlsl(void) {
 	GLuint vs, fs;
 	GLint status = 0;
 
-	post.tried = true;
-	post.ready = false;
-	if (!Post_LoadFunctions()) return false;
+	if (!Post_GlslAllowed()) return;
+	if (!Post_LoadGlslFunctions()) return;
+
+	/* si el juego se cierra durante la compilacion, esta marca queda guardada */
+	Options_SetBool(POST_GUARD_KEY, true);
+	Options_SaveIfChanged();
 
 	vs = Post_Compile(GL_VERTEX_SHADER,   post_vertex);
 	fs = Post_Compile(GL_FRAGMENT_SHADER, post_fragment);
-	if (!vs || !fs) {
-		if (vs) _pDeleteShader(vs);
-		if (fs) _pDeleteShader(fs);
-		return false;
+	if (vs && fs) {
+		post.prog = _pCreateProgram();
+		_pAttachShader(post.prog, vs);
+		_pAttachShader(post.prog, fs);
+		_pLinkProgram(post.prog);
+		_pGetProgramiv(post.prog, GL_LINK_STATUS, &status);
+
+		if (status) {
+			post.locTex    = _pGetUniformLocation(post.prog, "tex");
+			post.locTexel  = _pGetUniformLocation(post.prog, "texel");
+			post.locExtent = _pGetUniformLocation(post.prog, "extent");
+			post.glsl      = true;
+		} else {
+			_pDeleteProgram(post.prog);
+			post.prog = 0;
+		}
 	}
+	if (vs) _pDeleteShader(vs);
+	if (fs) _pDeleteShader(fs);
 
-	post.prog = _pCreateProgram();
-	_pAttachShader(post.prog, vs);
-	_pAttachShader(post.prog, fs);
-	_pLinkProgram(post.prog);
-	_pDeleteShader(vs);
-	_pDeleteShader(fs);
+	Options_SetBool(POST_GUARD_KEY, false);
+	Options_SaveIfChanged();
+}
 
-	_pGetProgramiv(post.prog, GL_LINK_STATUS, &status);
-	if (!status) {
-		_pDeleteProgram(post.prog);
-		post.prog = 0;
-		return false;
-	}
+static cc_bool Post_Setup(void) {
+	post.tried = true;
+	post.ready = false;
+	post.glsl  = false;
 
-	post.locTex    = _pGetUniformLocation(post.prog, "tex");
-	post.locTexel  = _pGetUniformLocation(post.prog, "texel");
-	post.locExtent = _pGetUniformLocation(post.prog, "extent");
-
+	/* la copia de la imagen a una textura es del OpenGL 1.1 basico */
+	POST_FUNC(_pCopyTexSubImage2D, "glCopyTexSubImage2D");
 	_glGenTextures(1, &post.tex);
 	post.texW = 0;
 	post.texH = 0;
+
+	Post_SetupGlsl();
 	post.ready = true;
 	return true;
 }
@@ -575,6 +645,7 @@ static cc_bool Post_Setup(void) {
 static void Post_Reset(void) {
 	post.tried = false;
 	post.ready = false;
+	post.glsl  = false;
 	post.prog  = 0;
 	post.tex   = 0;
 	post.texW  = 0;
@@ -592,10 +663,80 @@ static int Post_Pow2(int value) {
 	return p;
 }
 
+/* Dibuja la imagen copiada, desplazada (dx, dy) pixeles. Solo se dibuja la parte donde hay imagen valida */
+static void Post_DrawTap(int w, int h, int tw, int th, int dx, int dy) {
+	int sx0 = max(0, dx), sx1 = min(w, w + dx);
+	int sy0 = max(0, dy), sy1 = min(h, h + dy);
+	float x0 = (sx0 - dx) * 2.0f / w - 1.0f, x1 = (sx1 - dx) * 2.0f / w - 1.0f;
+	float y0 = (sy0 - dy) * 2.0f / h - 1.0f, y1 = (sy1 - dy) * 2.0f / h - 1.0f;
+	float u0 = sx0 / (float)tw, u1 = sx1 / (float)tw;
+	float v0 = sy0 / (float)th, v1 = sy1 / (float)th;
+
+	_glBegin(GL_QUADS);
+	_glTexCoord2f(u0, v0); _glVertex3f(x0, y0, 0.0f);
+	_glTexCoord2f(u1, v0); _glVertex3f(x1, y0, 0.0f);
+	_glTexCoord2f(u1, v1); _glVertex3f(x1, y1, 0.0f);
+	_glTexCoord2f(u0, v1); _glVertex3f(x0, y1, 0.0f);
+	_glEnd();
+}
+
+/* Modo compatible: brillo suave y vineta usando solo mezcla de colores */
+static void Post_ApplyBasic(int w, int h, int tw, int th) {
+	static const int taps[4][2] = { {  3, 0 }, { -3, 0 }, { 0,  3 }, { 0, -3 } };
+	int i;
+	float angle;
+
+	/* brillo suave: se suma la imagen (un poco desplazada) multiplicada por la que ya hay, */
+	/*  asi las zonas claras brillan mas que las oscuras */
+	Gfx_SetAlphaBlending(true);
+	_glBlendFunc(GL_DST_COLOR, GL_ONE);
+	_glColor4ub(26, 24, 20, 255);
+	for (i = 0; i < 4; i++)
+	{
+		Post_DrawTap(w, h, tw, th, taps[i][0], taps[i][1]);
+	}
+
+	/* vineta: se oscurecen las esquinas con un degradado circular */
+	_glDisable(GL_TEXTURE_2D);
+	_glBlendFunc(GL_DST_COLOR, GL_ZERO);
+	_glBegin(GL_TRIANGLE_FAN);
+	_glColor4ub(255, 255, 255, 255);
+	_glVertex3f(0.0f, 0.0f, 0.0f);
+	for (i = 0; i <= 24; i++)
+	{
+		angle = i * (2.0f * MATH_PI / 24.0f);
+		_glColor4ub(190, 190, 190, 255);
+		_glVertex3f(Math_CosF(angle) * 1.5f, Math_SinF(angle) * 1.5f, 0.0f);
+	}
+	_glEnd();
+
+	_glEnable(GL_TEXTURE_2D);
+	_glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	_glColor4ub(255, 255, 255, 255);
+}
+
+/* Modo shader: todo el efecto en una sola pasada */
+static void Post_ApplyGlsl(int w, int h, int tw, int th) {
+	float u = w / (float)tw;
+	float v = h / (float)th;
+
+	_pUseProgram(post.prog);
+	_pUniform1i(post.locTex, 0);
+	_pUniform2f(post.locTexel,  1.0f / tw, 1.0f / th);
+	_pUniform2f(post.locExtent, u, v);
+
+	_glBegin(GL_QUADS);
+	_glTexCoord2f(0.0f, 0.0f); _glVertex3f(-1.0f, -1.0f, 0.0f);
+	_glTexCoord2f(u,    0.0f); _glVertex3f( 1.0f, -1.0f, 0.0f);
+	_glTexCoord2f(u,    v);    _glVertex3f( 1.0f,  1.0f, 0.0f);
+	_glTexCoord2f(0.0f, v);    _glVertex3f(-1.0f,  1.0f, 0.0f);
+	_glEnd();
+	_pUseProgram(0);
+}
+
 void Gfx_ShadersApply(void) {
 	int w = Window_Main.Width, h = Window_Main.Height;
 	int tw, th;
-	float u, v;
 	cc_bool fog, blend, atest, dtest, dwrite;
 
 	if (!Gfx_ShadersEnabled || Gfx.LostContext || w <= 0 || h <= 0) return;
@@ -634,21 +775,11 @@ void Gfx_ShadersApply(void) {
 	Gfx_LoadMatrix(MATRIX_PROJ, &Matrix_Identity);
 	Gfx_LoadMatrix(MATRIX_VIEW, &Matrix_Identity);
 
-	/* y se vuelve a dibujar sobre toda la pantalla, pasando por el shader */
-	u = w / (float)tw;
-	v = h / (float)th;
-	_pUseProgram(post.prog);
-	_pUniform1i(post.locTex, 0);
-	_pUniform2f(post.locTexel,  1.0f / tw, 1.0f / th);
-	_pUniform2f(post.locExtent, u, v);
-
-	_glBegin(GL_QUADS);
-	_glTexCoord2f(0.0f, 0.0f); _glVertex3f(-1.0f, -1.0f, 0.0f);
-	_glTexCoord2f(u,    0.0f); _glVertex3f( 1.0f, -1.0f, 0.0f);
-	_glTexCoord2f(u,    v);    _glVertex3f( 1.0f,  1.0f, 0.0f);
-	_glTexCoord2f(0.0f, v);    _glVertex3f(-1.0f,  1.0f, 0.0f);
-	_glEnd();
-	_pUseProgram(0);
+	if (post.glsl) {
+		Post_ApplyGlsl(w, h, tw, th);
+	} else {
+		Post_ApplyBasic(w, h, tw, th);
+	}
 
 	Gfx_SetFog(fog);
 	Gfx_SetAlphaBlending(blend);
