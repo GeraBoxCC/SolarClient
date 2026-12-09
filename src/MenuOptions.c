@@ -767,17 +767,6 @@ static void    GrO_SetMipmaps(cc_bool v) {
 	TexturePack_ExtractCurrent(true);
 }
 
-static cc_bool GrO_GetShaders(void) { return Gfx_ShadersEnabled; }
-static void    GrO_SetShaders(cc_bool v) {
-	if (v && !Gfx_ShadersSupported()) {
-		Gfx_ShadersEnabled = false;
-		Chat_AddRaw("&cLos shaders no estan disponibles con este renderizador o esta GPU");
-		return;
-	}
-	Gfx_ShadersEnabled = v;
-	Options_SetBool("gfx-shaders", v);
-}
-
 static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 	MenuOptionsScreen_BeginButtons(s);
 	{
@@ -824,10 +813,6 @@ static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 
 		MenuOptionsScreen_AddBool(s, "3D anaglifo",
 			ClO_GetAnaglyph,   ClO_SetAnaglyph, NULL);
-		MenuOptionsScreen_AddBool(s, "Shaders",
-			GrO_GetShaders,    GrO_SetShaders,
-			"&eActiva efectos visuales: brillo suave, mejor color, nitidez y vineta.\n" \
-			"&cAdvertencia: &eesta funcion podria bajar el rendimiento del juego.");
 	};
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
 	s->OnLightingModeServerChanged = GrO_CheckLightingModeAllowed;

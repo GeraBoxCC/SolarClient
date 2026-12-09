@@ -497,14 +497,6 @@ cc_result Gfx_TakeScreenshot(struct Stream* output);
 /* Returns whether legacy rendering mode for borders/sky/clouds is needed */
 cc_bool Gfx_WarnIfNecessary(void);
 cc_bool Gfx_GetUIOptions(struct MenuOptionsScreen* s);
-
-/* Shaders (efectos de pantalla completa). Solo estan disponibles con el renderizador OpenGL 1.x/2.0+ */
-/* Si esta activado por el usuario (opcion "gfx-shaders") */
-extern cc_bool Gfx_ShadersEnabled;
-/* Devuelve si la GPU y el renderizador actual pueden usar shaders */
-cc_bool Gfx_ShadersSupported(void);
-/* Aplica los shaders a la imagen ya dibujada. Se llama justo antes de dibujar la interfaz 2D */
-void Gfx_ShadersApply(void);
 /* Gets information about the user's GPU and graphics backend state */
 /* Backend state may include depth buffer bits, total free memory, etc */
 /* NOTE: Each line is separated by \n */

@@ -704,10 +704,3 @@ struct IGameComponent Gfx_Component = {
 	/* Instead, Game.c calls Gfx_Free after first freeing all */
 	/* the other game components. */
 };
-
-#if CC_GFX_BACKEND != CC_GFX_BACKEND_GL1
-/* Los shaders solo estan implementados en el renderizador OpenGL 1.x */
-cc_bool Gfx_ShadersEnabled;
-cc_bool Gfx_ShadersSupported(void) { return false; }
-void Gfx_ShadersApply(void) { }
-#endif
