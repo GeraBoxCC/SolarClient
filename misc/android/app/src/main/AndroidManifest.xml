@@ -2,7 +2,7 @@
 <!-- BEGIN_INCLUDE(manifest) -->
 <manifest
     xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.classicube.android.client"
+    package="com.solarclient.android.client"
     android:versionCode="1400"
     android:versionName="1.4.0">
 
@@ -15,17 +15,17 @@
   
   <application
       android:icon="@mipmap/ccicon"
-      android:label="ClassiCube">
+      android:label="SolarClient">
     <provider
-        android:name="com.classicube.CCFileProvider"
-        android:authorities="com.classicube.android.client.provider"
+        android:name="com.solarclient.CCFileProvider"
+        android:authorities="com.solarclient.android.client.provider"
         android:exported="false"
         android:grantUriPermissions="true"/>
     <!--NOTE: authorities must be [package].provider, otherwise CCFileProvider doesn't behave properly -->
 
     <activity
-        android:name="com.classicube.MainActivity"
-        android:label="ClassiCube"
+        android:name="com.solarclient.MainActivity"
+        android:label="SolarClient"
         android:configChanges="orientation|screenSize|keyboard|keyboardHidden"
         android:exported="true">
 

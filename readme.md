@@ -14,15 +14,10 @@
 SolarClient es un cliente personalizado de ClassiCube destinado a usuarios latinoamericanos. La principal característica de este cliente es que está en español.
 
 ## Descargar
-Para descargar el cliente, primero ve a los [GitHub Actions](https://github.com/GeraBoxCC/SolarClient/actions) de este repositorio.
+Puedes descargar el cliente para los siguientes sistemas. Haz clic en uno, selecciona el más reciente (el que está hasta arriba) y descarga el cliente.
 
-Después, haz clic en uno de los flujos de trabajo que corresponda al sistema deseado.  
-![Workflow](screenshot-1.png)
+- [Windows](https://github.com/GeraBoxCC/SolarClient/actions/workflows/build_windows.yml)
+- [Linux](https://github.com/GeraBoxCC/SolarClient/actions/workflows/build_linux.yml)
+- [Android](https://github.com/GeraBoxCC/SolarClient/actions/workflows/build_android.yml)
 
-Después selecciona la compilación más reciente.  
-![Workflow2](screenshot-2.png)
-
-Y simplemente descarga el archivo según tu arquitectura y motor gráfico de preferencia. Ejemplo con Windows:  
-![Workflow3](screenshot-3.png)
-
-Y listo, ya tendrías SolarClient en tu dispositivo.
+**Nota:** Necesitas iniciar sesión en GitHub para poder descargar el cliente. Es algo de GitHub, no lo puedo cambiar.
