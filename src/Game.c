@@ -1,4 +1,5 @@
 #include "Game.h"
+#include "SolarExtras.h"
 #include "Block.h"
 #include "World.h"
 #include "Lighting.h"
@@ -362,6 +363,7 @@ static void Game_WarnFunc(const cc_string* msg) {
 }
 
 static void LoadOptions(void) {
+	Render25D_Enabled = Options_GetBool("gfx-render25d", false);
 	Game_ClassicMode  = Options_GetBool(OPT_CLASSIC_MODE,  false);
 	Game_ClassicHacks = Options_GetBool(OPT_CLASSIC_HACKS, false);
 	Game_Anaglyph3D   = Options_GetBool(OPT_ANAGLYPH3D,    false);
@@ -493,6 +495,9 @@ void Game_SetMinFrameTime(float frameTimeMS) {
 static void Render3DFrame(float delta, float t) {
 	struct Matrix mvp;
 	Vec3 pos;
+
+	/* En modo 2.5D el mundo se dibuja de otra forma (como el Doom clasico) */
+	if (Render25D_Enabled) { Render25D_Frame(delta, t); return; }
 
 	Camera.Active->GetView(&Gfx.View);
 	/*Gfx_LoadMatrix(MATRIX_PROJ, &Gfx.Projection);

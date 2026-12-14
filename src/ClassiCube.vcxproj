@@ -373,6 +373,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="Animations.h" />
+    <ClInclude Include="SolarExtras.h" />
     <ClInclude Include="Commands.h" />
     <ClInclude Include="EntityRenderers.h" />
     <ClInclude Include="LBackend.h" />
@@ -566,6 +567,7 @@
     <ClCompile Include="..\third_party\bearssl\x509_minimal.c" />
     <ClCompile Include="..\third_party\bearssl\x509_minimal_full.c" />
     <ClCompile Include="Animations.c" />
+    <ClCompile Include="SolarExtras.c" />
     <ClCompile Include="Audio_OpenAL.c" />
     <ClCompile Include="Audio_WinMM.c" />
     <ClCompile Include="Certs.c" />

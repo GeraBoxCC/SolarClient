@@ -30,6 +30,7 @@
 #include "Lighting.h"
 #include "Logger.h"
 #include "Options.h"
+#include "SolarExtras.h"
 #include "Input.h"
 #include "Utils.h"
 #include "Errors.h"
@@ -719,6 +720,13 @@ static void GrO_CheckLightingModeAllowed(struct MenuOptionsScreen* s) {
 	Widget_SetDisabled(s->widgets[3], Lighting_ModeLockedByServer);
 }
 
+static const char* const renderModeNames[2] = { "3D", "2.5D" };
+static int  GrO_GetRenderMode(void) { return Render25D_Enabled ? 1 : 0; }
+static void GrO_SetRenderMode(int v) {
+	Render25D_Enabled = (v == 1);
+	Options_SetBool("gfx-render25d", v == 1);
+}
+
 static int  GrO_GetFPS(void) { return Game_FpsLimit; }
 static void GrO_SetFPS(int v) {
 	cc_string str = String_FromReadonly(FpsLimit_Names[v]);
@@ -813,6 +821,11 @@ static void GraphicsOptionsScreen_InitWidgets(struct MenuOptionsScreen* s) {
 
 		MenuOptionsScreen_AddBool(s, "3D anaglifo",
 			ClO_GetAnaglyph,   ClO_SetAnaglyph, NULL);
+		MenuOptionsScreen_AddEnum(s, "Renderizar en", renderModeNames, 2,
+			GrO_GetRenderMode, GrO_SetRenderMode,
+			"&e3D: &fEl mundo normal en tres dimensiones.\n" \
+			"&e2.5D: &f3D falso, como el Doom clasico: paredes, piso y techo\n" \
+			"&fse dibujan con rayos sobre el nivel donde estas.");
 	};
 	MenuOptionsScreen_EndButtons(s, -1, Menu_SwitchOptions);
 	s->OnLightingModeServerChanged = GrO_CheckLightingModeAllowed;

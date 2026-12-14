@@ -1,4 +1,5 @@
 #include "Screens.h"
+#include "SolarExtras.h"
 #include "Widgets.h"
 #include "Game.h"
 #include "Event.h"
@@ -454,12 +455,17 @@ static struct TabListOverlay {
 	TabListEntryCompare compare;
 	cc_uint16 ids[TABLIST_MAX_ENTRIES];
 	struct Texture textures[TABLIST_MAX_ENTRIES];
+	cc_bool faceDrawn[256]; /* si el nombre de ese jugador ya se dibujo con su cara */
 } TabListOverlay_Instance CC_BIG_VAR;
 #define TABLIST_MAX_VERTICES (TEXTWIDGET_MAX + 4 * TABLIST_MAX_ENTRIES)
 
-static void TabListOverlay_DrawText(struct Texture* tex, struct TabListOverlay* s, const cc_string* name) {
+/* Dibuja el nombre. En multijugador, a la izquierda se dibuja la cara del jugador. Devuelve si se uso una cara */
+static cc_bool TabListOverlay_DrawText(struct Texture* tex, struct TabListOverlay* s, const cc_string* name, const cc_string* player) {
 	cc_string tmp; char tmpBuffer[STRING_SIZE];
 	struct DrawTextArgs args;
+	struct Context2D ctx;
+	struct Bitmap* face = NULL;
+	int textW, textH, size, height;
 
 	if (Game_PureClassic) {
 		String_InitArray(tmp, tmpBuffer);
@@ -469,7 +475,26 @@ static void TabListOverlay_DrawText(struct Texture* tex, struct TabListOverlay* 
 	}
 
 	DrawTextArgs_Make(&args, &tmp, &s->font, !s->classic);
-	Drawer2D_MakeTextTexture(tex, &args);
+	if (player && !Server.IsSinglePlayer) face = Faces_Get(player);
+
+	textW = Drawer2D_TextWidth(&args);
+	if (!face || !textW || Gfx.LostContext) {
+		Drawer2D_MakeTextTexture(tex, &args);
+		return false;
+	}
+
+	textH  = Drawer2D_TextHeight(&args);
+	size   = max(8, (textH / 8) * 8);
+	height = max(textH, size);
+
+	Context2D_Alloc(&ctx, size + 4 + textW, height);
+	{
+		Faces_Draw(&ctx, face, 0, (height - size) / 2, size);
+		Context2D_DrawText(&ctx, &args, size + 4, (height - textH) / 2);
+		Context2D_MakeTexture(tex, &ctx);
+	}
+	Context2D_Free(&ctx);
+	return true;
 }
 
 static int TabListOverlay_GetColumnWidth(struct TabListOverlay* s, int column) {
@@ -560,13 +585,17 @@ static void TabListOverlay_Layout(void* screen) {
 }
 
 static void TabListOverlay_AddName(struct TabListOverlay* s, EntityID id, int index) {
-	cc_string name;
+	cc_string name, player;
+	cc_bool face;
 	/* insert at end of list */
 	if (index == -1) { index = s->usedCount; s->usedCount++; }
 
-	name = TabList_UNSAFE_GetList(id);
+	name   = TabList_UNSAFE_GetList(id);
+	player = TabList_UNSAFE_GetPlayer(id);
 	s->ids[index] = id;
-	TabListOverlay_DrawText(&s->textures[index], s, &name);
+
+	face = TabListOverlay_DrawText(&s->textures[index], s, &name, &player);
+	s->faceDrawn[id] = face; /* EntityID es un byte, siempre cabe en la lista */
 }
 
 static void TabListOverlay_DeleteAt(struct TabListOverlay* s, int i) {
@@ -596,7 +625,7 @@ static void TabListOverlay_AddGroup(struct TabListOverlay* s, int id, int* index
 	
 	s->ids[*index] = GROUP_NAME_ID;
 	s->textures[*index].ID = 0; /* TODO: TEMP HACK! */
-	TabListOverlay_DrawText(&s->textures[*index], s, &group);
+	TabListOverlay_DrawText(&s->textures[*index], s, &group, NULL);
 
 	(*index)++;
 	s->usedCount++;
@@ -831,6 +860,22 @@ static void TabListOverlay_Render(void* screen, float delta) {
 	PackedCol bottomCol = PackedCol_Make(50, 50, 50, 205);
 
 	if (Game_HideGui || !IsOnlyChatActive()) return;
+
+	/* si llegaron caras nuevas, se vuelven a dibujar los nombres que no la tenian */
+	if (Faces_Poll()) {
+		cc_uint16 pending[TABLIST_MAX_ENTRIES];
+		cc_string player;
+		int count = 0;
+
+		for (i = 0; i < s->usedCount; i++)
+		{
+			if (s->ids[i] >= Array_Elems(s->faceDrawn) || s->faceDrawn[s->ids[i]]) continue;
+
+			player = TabList_UNSAFE_GetPlayer(s->ids[i]);
+			if (Faces_Get(&player)) pending[count++] = s->ids[i];
+		}
+		for (i = 0; i < count; i++) TabListOverlay_Update(s, pending[i]);
+	}
 
 	Gfx_3DS_SetRenderScreen(TOP_SCREEN);
 

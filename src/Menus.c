@@ -1,4 +1,6 @@
 #include "Menus.h"
+#include "SolarExtras.h"
+#include "LWeb.h"
 #include "Widgets.h"
 #include "Game.h"
 #include "Event.h"
@@ -234,6 +236,7 @@ static void Menu_SwitchSaveLevel(void* a, void* b)       { SaveLevelScreen_Show(
 static void Menu_SwitchTexPacks(void* a, void* b)        { TexturePackScreen_Show(); }
 static void Menu_SwitchHotkeys(void* a, void* b)         { HotkeyListScreen_Show(); }
 static void Menu_SwitchScreenshots(void* a, void* b)     { ScreenshotsScreen_Show(); }
+static void Menu_SwitchPlayerInfo(void* a, void* b)      { PlayerInfoScreen_Show(); }
 
 
 /*########################################################################################################################*
@@ -497,7 +500,7 @@ void MenuScreen_Render2(void* screen, float delta) {
 /*########################################################################################################################*
 *-----------------------------------------------------PauseScreenBase-----------------------------------------------------*
 *#########################################################################################################################*/
-#define PAUSE_MAX_BTNS 7
+#define PAUSE_MAX_BTNS 8
 static struct PauseScreen {
 	Screen_Body
 	int descsCount;
@@ -532,7 +535,7 @@ static void PauseScreenBase_AddWidgets(struct PauseScreen* s, int width) {
 /*########################################################################################################################*
 *-------------------------------------------------------PauseScreen-------------------------------------------------------*
 *#########################################################################################################################*/
-static struct Widget* pause_widgets[1 + 7 + 2];
+static struct Widget* pause_widgets[1 + 8 + 2];
 
 static void PauseScreen_CheckHacksAllowed(void* screen) {
 	struct PauseScreen* s = (struct PauseScreen*)screen;
@@ -570,7 +573,8 @@ static void PauseScreen_Init(void* screen) {
 		{  160,  -50, "Generar nivel...",  Menu_SwitchGenLevel  },
 		{  160,    0, "Cargar nivel...",          Menu_SwitchLoadLevel },
 		{  160,   50, "Guardar nivel...",          Menu_SwitchSaveLevel },
-		{ -160,  100, "Capturas...",             Menu_SwitchScreenshots }
+		{ -160,  100, "Capturas...",             Menu_SwitchScreenshots },
+		{  160,  100, "Info de jugador...",    Menu_SwitchPlayerInfo }
 	};
 
 	s->widgets     = pause_widgets;
@@ -585,7 +589,11 @@ static void PauseScreen_Init(void* screen) {
 	ButtonWidget_Add(s, &s->quit, 120, PauseScreenBase_Quit);
 	s->maxVertices = Screen_CalcDefaultMaxVertices(s);
 
-	if (Server.IsSinglePlayer) return;
+	/* la informacion de jugadores solo tiene sentido en multijugador */
+	if (Server.IsSinglePlayer) {
+		s->btns[7].flags = WIDGET_FLAG_DISABLED;
+		return;
+	}
 	s->btns[3].flags = WIDGET_FLAG_DISABLED;
 	s->btns[4].flags = WIDGET_FLAG_DISABLED;
 }
@@ -2761,6 +2769,8 @@ static struct LinkImage {
 	cc_string url;
 	char _urlBuffer[MAX_URL_LEN];
 } linkImg;
+/* true si la imagen viene de un archivo del disco (por ejemplo, una captura) y no de un enlace */
+static cc_bool linkImgLocal;
 
 cc_bool LinkImage_IsImageUrl(const cc_string* url) {
 	static const cc_string ext = String_FromConst(".png");
@@ -2795,6 +2805,7 @@ static void LinkImage_Request(const cc_string* url) {
 	String_Copy(&tmp, url);
 
 	LinkImage_Free();
+	linkImgLocal = false;
 	String_InitArray(linkImg.url, linkImg._urlBuffer);
 	String_Copy(&linkImg.url, &tmp);
 
@@ -2822,6 +2833,13 @@ static cc_bool LinkImage_MakeTexture(struct Bitmap* src) {
 	/* Se estira a un tamano potencia de 2 (al dibujarla se vuelve a estirar a su proporcion original) */
 	dw = LinkImage_Pow2(src->width);
 	dh = LinkImage_Pow2(src->height);
+
+	/* Si es mas grande que lo que soporta la GPU, se reduce (solo pasa con imagenes del disco) */
+	while (!Gfx_CheckTextureSize(dw, dh, 0) && (dw > 16 || dh > 16))
+	{
+		if (dw > 16) dw >>= 1;
+		if (dh > 16) dh >>= 1;
+	}
 	if (!Gfx_CheckTextureSize(dw, dh, 0)) return false;
 
 	Bitmap_Allocate(&dst, dw, dh);
@@ -2871,7 +2889,10 @@ static void LinkImage_Finish(void) {
 		linkImg.state = LINKIMG_NOSHOW;
 		return;
 	}
-	if (w > (cc_uint32)LinkImage_MaxTexWidth() || h > (cc_uint32)LinkImage_MaxTexHeight() || (cc_uint64)w * h > LINKIMG_MAX_PIXELS) {
+	/* Las imagenes de enlaces muy grandes se ofrecen para guardar o abrir en el navegador. */
+	/* Las capturas del disco, en cambio, se reducen para poder verlas */
+	if ((cc_uint64)w * h > LINKIMG_MAX_PIXELS ||
+		(!linkImgLocal && (w > (cc_uint32)LinkImage_MaxTexWidth() || h > (cc_uint32)LinkImage_MaxTexHeight()))) {
 		linkImg.state = LINKIMG_TOOBIG;
 		return;
 	}
@@ -2899,6 +2920,7 @@ static void LinkImage_RequestFile(const cc_string* path) {
 	String_Copy(&tmp, path);
 
 	LinkImage_Free();
+	linkImgLocal = true;
 	String_InitArray(linkImg.url, linkImg._urlBuffer);
 	String_Copy(&linkImg.url, &tmp);
 	linkImg.state = LINKIMG_FAILED;
@@ -3552,6 +3574,589 @@ cc_bool ScreenshotPreview_Show(const cc_string* path) {
 
 
 /*########################################################################################################################*
+*---------------------------------------------------PlayerInfoScreen------------------------------------------------------*
+*#########################################################################################################################*/
+/* Ventana con la informacion de la cuenta de ClassiCube de un jugador conectado (API oficial de ClassiCube). */
+/* A la izquierda esta la lista de jugadores y a la derecha la tarjeta del seleccionado. Todo se dibuja en una */
+/* sola textura, con un estilo oscuro de paneles redondeados y un color de acento. */
+#define PI_API_URL   "https://www.classicube.net/api/player/"
+#define PI_MAX_CACHE 8
+#define PI_MAX_FLAGS 8
+
+enum PlayerInfoState { PI_NONE, PI_LOADING, PI_OK, PI_MISSING, PI_ERROR, PI_SLOWDOWN };
+
+struct PlayerInfoData {
+	int state, reqID, id, flagCount;
+	cc_bool premium;
+	cc_uint64 registered; /* segundos desde 1970 */
+	cc_string name, title;
+	char nameBuffer[24], titleBuffer[STRING_SIZE];
+	char flags[PI_MAX_FLAGS];
+};
+static struct PlayerInfoData piCache[PI_MAX_CACHE];
+static int piCacheNext;
+static struct PlayerInfoData* piParsing;
+
+struct PIRect { int x, y, w, h; };
+
+static struct PlayerInfoScreen {
+	Screen_Body
+	struct Texture tex;
+	struct PlayerInfoData* cur;
+	cc_bool rebuild;
+	cc_uint8 ids[256];
+	int count, scroll, visible, hover;
+	float wheelAcc;
+	int px, py, pw, ph;
+	struct PIRect close, copy, items[16];
+} PlayerInfoScreen;
+
+#define PI_HOVER_NONE  -1
+#define PI_HOVER_CLOSE -2
+#define PI_HOVER_COPY  -3
+
+/* colores del estilo oscuro */
+#define PI_COL_PANEL   BitmapCol_Make(16, 17, 24, 245)
+#define PI_COL_HEADER  BitmapCol_Make(26, 27, 38, 255)
+#define PI_COL_SIDE    BitmapCol_Make(22, 23, 32, 255)
+#define PI_COL_CARD    BitmapCol_Make(30, 32, 45, 255)
+#define PI_COL_ITEM    BitmapCol_Make(40, 42, 58, 255)
+#define PI_COL_ACCENT  BitmapCol_Make(88, 130, 255, 255)
+#define PI_COL_GREEN   BitmapCol_Make(52, 168, 98, 255)
+#define PI_COL_GRAY    BitmapCol_Make(70, 73, 92, 255)
+#define PI_COL_RED     BitmapCol_Make(200, 70, 70, 255)
+
+static cc_uint64 PI_ParseU64(const cc_string* str) {
+	cc_uint64 value = 0;
+	int i;
+	for (i = 0; i < str->length; i++)
+	{
+		if (str->buffer[i] < '0' || str->buffer[i] > '9') break;
+		value = value * 10 + (str->buffer[i] - '0');
+	}
+	return value;
+}
+
+static void PI_OnValue(struct JsonContext* ctx, const cc_string* v) {
+	struct PlayerInfoData* d = piParsing;
+	if (String_CaselessEqualsConst(&ctx->curKey, "id")) {
+		d->id = (int)PI_ParseU64(v);
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "registered")) {
+		d->registered = PI_ParseU64(v);
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "premium")) {
+		d->premium = String_CaselessEqualsConst(v, "true");
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "username")) {
+		d->name.length = 0;
+		String_Copy(&d->name, v);
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "forum_title")) {
+		d->title.length = 0;
+		String_Copy(&d->title, v);
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "flags")) {
+		if (v->length && d->flagCount < PI_MAX_FLAGS) d->flags[d->flagCount++] = v->buffer[0];
+	} else if (String_CaselessEqualsConst(&ctx->curKey, "error")) {
+		d->state = PI_MISSING;
+	}
+}
+
+static void PI_Request(struct PlayerInfoData* d) {
+	cc_string url; char urlBuffer[MAX_URL_LEN];
+	String_InitArray(url, urlBuffer);
+	String_Format1(&url, PI_API_URL "%s", &d->name);
+
+	d->reqID = Http_AsyncGetData(&url, 0);
+	d->state = PI_LOADING;
+}
+
+/* Busca (o crea) los datos de ese jugador. Si no estaban, se piden a la API */
+static struct PlayerInfoData* PI_Select(const cc_string* name) {
+	struct PlayerInfoData* d;
+	int i;
+
+	for (i = 0; i < PI_MAX_CACHE; i++)
+	{
+		d = &piCache[i];
+		if (d->state != PI_NONE && String_CaselessEquals(&d->name, name)) {
+			if (d->state == PI_ERROR || d->state == PI_SLOWDOWN) PI_Request(d);
+			return d;
+		}
+	}
+
+	d = &piCache[piCacheNext];
+	piCacheNext = (piCacheNext + 1) % PI_MAX_CACHE;
+	if (d->state == PI_LOADING) Http_TryCancel(d->reqID);
+
+	Mem_Set(d, 0, sizeof(*d));
+	String_InitArray(d->name,  d->nameBuffer);
+	String_InitArray(d->title, d->titleBuffer);
+	String_Copy(&d->name, name);
+
+	if (!Faces_ValidName(name)) { d->state = PI_MISSING; return d; }
+	PI_Request(d);
+	return d;
+}
+
+/* Revisa si ya llego la respuesta de la API */
+static cc_bool PI_Poll(struct PlayerInfoData* d) {
+	struct HttpRequest item;
+	struct JsonContext ctx;
+	cc_bool ok;
+
+	if (!d || d->state != PI_LOADING) return false;
+	if (!Http_GetResult(d->reqID, &item)) return false;
+
+	d->state = PI_ERROR;
+	if (item.statusCode == 429) {
+		d->state = PI_SLOWDOWN;
+	} else if (item.success && item.size > 2) {
+		d->name.length = 0;
+		piParsing = d;
+		Json_Init(&ctx, (char*)item.data, (int)item.size);
+		ctx.OnValue = PI_OnValue;
+		ok = Json_Parse(&ctx);
+
+		if (d->state == PI_MISSING) { /* la API respondio "user not found" */ }
+		else if (ok && d->id > 0) d->state = PI_OK;
+		else d->state = PI_ERROR;
+	}
+	HttpRequest_Free(&item);
+	return true;
+}
+
+static void PI_Round(struct Context2D* ctx, int x, int y, int w, int h, int r, BitmapCol col) {
+	int row, inset, d;
+	if (r * 2 > h) r = h / 2;
+
+	for (row = 0; row < h; row++)
+	{
+		inset = 0;
+		if (row < r) {
+			d = r - row;
+			inset = r - (int)Math_SqrtF((float)(r * r - d * d));
+		} else if (row >= h - r) {
+			d = row - (h - r) + 1;
+			inset = r - (int)Math_SqrtF((float)(r * r - d * d));
+		}
+		if (w - 2 * inset > 0) Context2D_Clear(ctx, col, x + inset, y + row, w - 2 * inset, 1);
+	}
+}
+
+static void PI_Text(struct Context2D* ctx, struct FontDesc* font, const char* text, int x, int y) {
+	cc_string str = String_FromReadonly(text);
+	struct DrawTextArgs args;
+	DrawTextArgs_Make(&args, &str, font, false);
+	Context2D_DrawText(ctx, &args, x, y);
+}
+
+static void PI_TextStr(struct Context2D* ctx, struct FontDesc* font, const cc_string* str, int x, int y) {
+	struct DrawTextArgs args;
+	DrawTextArgs_Make(&args, str, font, false);
+	Context2D_DrawText(ctx, &args, x, y);
+}
+
+static int PI_TextWidth(struct FontDesc* font, const cc_string* str) {
+	struct DrawTextArgs args;
+	DrawTextArgs_Make(&args, str, font, false);
+	return Drawer2D_TextWidth(&args);
+}
+
+/* Pastilla con texto, devuelve el ancho que ocupo */
+static int PI_Chip(struct Context2D* ctx, struct FontDesc* font, const cc_string* text, int x, int y, int h, BitmapCol col) {
+	int w = PI_TextWidth(font, text) + 16;
+	PI_Round(ctx, x, y, w, h, h / 2, col);
+	PI_TextStr(ctx, font, text, x + 8, y + 2);
+	return w;
+}
+
+static void PI_CivilFromDays(cc_int64 z, int* y, int* m, int* d) {
+	cc_int64 era, doe, yoe, doy, mp;
+	z  += 719468;
+	era = (z >= 0 ? z : z - 146096) / 146097;
+	doe = z - era * 146097;
+	yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+	doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+	mp  = (5 * doy + 2) / 153;
+
+	*d = (int)(doy - (153 * mp + 2) / 5 + 1);
+	*m = (int)(mp < 10 ? mp + 3 : mp - 9);
+	*y = (int)(yoe + era * 400);
+	if (*m <= 2) (*y)++;
+}
+
+static const char* PI_FlagName(char flag) {
+	switch (flag)
+	{
+	case 'a': return "&fAdmin del sitio";
+	case 'b': return "&cBaneado de los foros viejos";
+	case 'd': return "&bDesarrollador de ClassiCube";
+	case 'e': return "&fEditor del blog";
+	case 'm': return "&aModerador del foro";
+	case 'p': return "&6Patrocinador de ClassiCube";
+	case 'r': return "&eCuenta en recuperacion";
+	case 'u': return "&7Sin verificar";
+	}
+	return NULL;
+}
+
+static void PI_LoadPlayers(struct PlayerInfoScreen* s) {
+	cc_string a, b;
+	int id, i, j, tmp;
+
+	s->count = 0;
+	for (id = 0; id < 256; id++)
+	{
+		if (!TabList.NameOffsets[id]) continue;
+		s->ids[s->count++] = (cc_uint8)id;
+	}
+
+	/* orden alfabetico */
+	for (i = 1; i < s->count; i++)
+	{
+		for (j = i; j > 0; j--)
+		{
+			a = TabList_UNSAFE_GetPlayer(s->ids[j - 1]);
+			b = TabList_UNSAFE_GetPlayer(s->ids[j]);
+			if (String_Compare(&a, &b) <= 0) break;
+			tmp = s->ids[j - 1]; s->ids[j - 1] = s->ids[j]; s->ids[j] = (cc_uint8)tmp;
+		}
+	}
+}
+
+static void PI_Layout(struct PlayerInfoScreen* s) {
+	int k = max(1, Display_ScaleX(100) / 100);
+	int i, listY;
+
+	s->pw = min(Window_UI.Width  - 30 * k, 640 * k);
+	s->ph = min(Window_UI.Height - 30 * k, 390 * k);
+	s->px = (Window_UI.Width  - s->pw) / 2;
+	s->py = (Window_UI.Height - s->ph) / 2;
+
+	s->close.x = s->pw - 40 * k; s->close.y = 8 * k; s->close.w = 28 * k; s->close.h = 28 * k;
+	s->copy.w  = 128 * k; s->copy.h = 30 * k;
+	s->copy.x  = (12 + 190 + 12) * k + 16 * k; s->copy.y = s->ph - 12 * k - 16 * k - 30 * k;
+
+	listY = 56 * k + 34 * k;
+	s->visible = (s->ph - listY - 18 * k) / (30 * k);
+	s->visible = min(max(s->visible, 1), Array_Elems(s->items));
+	for (i = 0; i < s->visible; i++)
+	{
+		s->items[i].x = 18 * k; s->items[i].y = listY + i * 30 * k;
+		s->items[i].w = 178 * k; s->items[i].h = 26 * k;
+	}
+	if (s->scroll > s->count - s->visible) s->scroll = s->count - s->visible;
+	if (s->scroll < 0) s->scroll = 0;
+}
+
+static void PI_DrawCard(struct PlayerInfoScreen* s, struct Context2D* ctx, struct FontDesc* body, struct FontDesc* title, int k) {
+	struct PlayerInfoData* d = s->cur;
+	cc_string str; char buffer[STRING_SIZE * 2];
+	struct Bitmap* face;
+	int cx = (12 + 190 + 12) * k, cy = 56 * k;
+	int cw = s->pw - cx - 12 * k, ch = s->ph - cy - 12 * k;
+	int x, y, i, n, row, days, years, months;
+	cc_uint64 now;
+
+	PI_Round(ctx, cx, cy, cw, ch, 10 * k, PI_COL_CARD);
+
+	if (!d) {
+		PI_Text(ctx, body, "&7Elige un jugador de la lista", cx + 24 * k, cy + 30 * k);
+		PI_Text(ctx, body, "&7para ver su informacion", cx + 24 * k, cy + 52 * k);
+		return;
+	}
+
+	/* cara grande con un marco del color de acento */
+	PI_Round(ctx, cx + 14 * k, cy + 14 * k, 72 * k, 72 * k, 8 * k, PI_COL_ACCENT);
+	PI_Round(ctx, cx + 17 * k, cy + 17 * k, 66 * k, 66 * k, 6 * k, PI_COL_SIDE);
+	face = Faces_Get(&d->name);
+	if (face) Faces_Draw(ctx, face, cx + 20 * k, cy + 20 * k, 60 * k);
+
+	x = cx + 100 * k;
+	str = d->name;
+	String_InitArray(str, buffer);
+	String_Format1(&str, "&f%s", &d->name);
+	PI_TextStr(ctx, title, &str, x, cy + 16 * k);
+
+	if (d->state == PI_LOADING) {
+		PI_Text(ctx, body, "&eConsultando la API de ClassiCube...", x, cy + 50 * k);
+		return;
+	} else if (d->state == PI_MISSING) {
+		PI_Text(ctx, body, "&cNo se encontro ese usuario en ClassiCube", x, cy + 50 * k);
+		return;
+	} else if (d->state == PI_SLOWDOWN) {
+		PI_Text(ctx, body, "&cDemasiadas consultas, espera un momento", x, cy + 50 * k);
+		PI_Text(ctx, body, "&7y vuelve a elegir al jugador", x, cy + 70 * k);
+		return;
+	} else if (d->state == PI_ERROR) {
+		PI_Text(ctx, body, "&cNo se pudo obtener la informacion", x, cy + 50 * k);
+		return;
+	}
+
+	/* etiquetas: ID y premium */
+	String_InitArray(str, buffer);
+	String_Format1(&str, "&fID %i", &d->id);
+	n = PI_Chip(ctx, body, &str, x, cy + 52 * k, 24 * k, PI_COL_GRAY);
+	str.length = 0;
+	String_AppendConst(&str, d->premium ? "&fPremium" : "&7Sin premium");
+	PI_Chip(ctx, body, &str, x + n + 8 * k, cy + 52 * k, 24 * k, d->premium ? PI_COL_GREEN : PI_COL_GRAY);
+
+	/* fecha de registro */
+	y = cy + 100 * k;
+	row = 44 * k;
+	PI_Text(ctx, body, "&7Registrado", cx + 20 * k, y);
+	{
+		cc_int64 secs = (cc_int64)d->registered;
+		int yy, mm, dd, hh, mi;
+		PI_CivilFromDays(secs / 86400, &yy, &mm, &dd);
+		hh = (int)((secs % 86400) / 3600);
+		mi = (int)((secs % 3600) / 60);
+		String_InitArray(str, buffer);
+		String_Format3(&str, "&f%p2/%p2/%i", &dd, &mm, &yy);
+		String_Format2(&str, "  &7%p2:%p2 UTC", &hh, &mi);
+		PI_TextStr(ctx, body, &str, cx + 20 * k, y + 18 * k);
+	}
+
+	/* tiempo transcurrido */
+	now = DateTime_CurrentUTC() - UNIX_EPOCH_SECONDS;
+	days = (int)((now > d->registered ? now - d->registered : 0) / 86400);
+	years = days / 365; days %= 365;
+	months = days / 30; days %= 30;
+	PI_Text(ctx, body, "&7Cuenta creada hace", cx + 20 * k + cw / 2, y);
+	String_InitArray(str, buffer);
+	String_AppendConst(&str, "&f");
+	if (years)  String_Format1(&str, "%i anio(s) ", &years);
+	if (months) String_Format1(&str, "%i mes(es) ", &months);
+	String_Format1(&str, "%i dia(s)", &days);
+	PI_TextStr(ctx, body, &str, cx + 20 * k + cw / 2, y + 18 * k);
+
+	/* banderas */
+	y += row;
+	PI_Text(ctx, body, "&7Banderas", cx + 20 * k, y);
+	x = cx + 20 * k;
+	if (!d->flagCount) PI_Text(ctx, body, "&fNinguna", x, y + 18 * k);
+	for (i = 0, n = 0; i < d->flagCount; i++)
+	{
+		const char* name = PI_FlagName(d->flags[i]);
+		if (!name) continue;
+		str = String_FromReadonly(name);
+		if (x + PI_TextWidth(body, &str) + 24 * k > cx + cw - 12 * k) break;
+		x += PI_Chip(ctx, body, &str, x, y + 16 * k, 22 * k, PI_COL_ITEM) + 6 * k;
+		n++;
+	}
+
+	/* titulo del foro y skin */
+	y += row;
+	PI_Text(ctx, body, "&7Titulo del foro", cx + 20 * k, y);
+	if (d->title.length) {
+		String_InitArray(str, buffer);
+		String_Format1(&str, "&f%s", &d->title);
+		PI_TextStr(ctx, body, &str, cx + 20 * k, y + 18 * k);
+	} else {
+		PI_Text(ctx, body, "&fSin titulo", cx + 20 * k, y + 18 * k);
+	}
+
+	PI_Text(ctx, body, "&7Skin", cx + 20 * k + cw / 2, y);
+	String_InitArray(str, buffer);
+	String_Format1(&str, "&bclassicube.net/skin/%s.png", &d->name);
+	PI_TextStr(ctx, body, &str, cx + 20 * k + cw / 2, y + 18 * k);
+}
+
+/* Dibuja toda la ventana en una textura */
+static void PI_Rebuild(struct PlayerInfoScreen* s) {
+	struct Context2D ctx;
+	struct FontDesc body, title;
+	cc_string str; char buffer[STRING_SIZE];
+	cc_string name;
+	struct Bitmap* face;
+	int k = max(1, Display_ScaleX(100) / 100);
+	int i, idx;
+
+	PI_Layout(s);
+	Gfx_DeleteTexture(&s->tex.ID);
+
+	Gui_MakeBodyFont(&body);
+	Gui_MakeTitleFont(&title);
+	Context2D_Alloc(&ctx, s->pw, s->ph);
+
+	PI_Round(&ctx, 0, 0, s->pw, s->ph, 14 * k, PI_COL_PANEL);
+	PI_Round(&ctx, 0, 0, s->pw, 44 * k, 14 * k, PI_COL_HEADER);
+	Context2D_Clear(&ctx, PI_COL_HEADER, 0, 24 * k, s->pw, 20 * k);
+	Context2D_Clear(&ctx, PI_COL_ACCENT, 0, 44 * k, s->pw, 2 * k);
+	PI_Text(&ctx, &title, "&fInformacion de jugador", 16 * k, 10 * k);
+
+	/* boton de cerrar */
+	PI_Round(&ctx, s->close.x, s->close.y, s->close.w, s->close.h, 8 * k, s->hover == PI_HOVER_CLOSE ? PI_COL_RED : PI_COL_ITEM);
+	PI_Text(&ctx, &body, "&fx", s->close.x + 10 * k, s->close.y + 4 * k);
+
+	/* lista de jugadores */
+	PI_Round(&ctx, 12 * k, 56 * k, 190 * k, s->ph - 56 * k - 12 * k, 10 * k, PI_COL_SIDE);
+	String_InitArray(str, buffer);
+	String_Format1(&str, "&7Jugadores (%i)", &s->count);
+	PI_TextStr(&ctx, &body, &str, 22 * k, 62 * k);
+
+	for (i = 0; i < s->visible; i++)
+	{
+		idx = s->scroll + i;
+		if (idx >= s->count) break;
+
+		name = TabList_UNSAFE_GetPlayer(s->ids[idx]);
+		if (s->cur && String_CaselessEquals(&s->cur->name, &name)) {
+			PI_Round(&ctx, s->items[i].x, s->items[i].y, s->items[i].w, s->items[i].h, 6 * k, PI_COL_ACCENT);
+		} else if (s->hover == i) {
+			PI_Round(&ctx, s->items[i].x, s->items[i].y, s->items[i].w, s->items[i].h, 6 * k, PI_COL_ITEM);
+		}
+
+		face = Faces_Get(&name);
+		if (face) Faces_Draw(&ctx, face, s->items[i].x + 4 * k, s->items[i].y + 3 * k, 20 * k);
+		str = name;
+		String_InitArray(str, buffer);
+		String_Format1(&str, "&f%s", &name);
+		PI_TextStr(&ctx, &body, &str, s->items[i].x + 30 * k, s->items[i].y + 3 * k);
+	}
+	if (s->scroll > 0)                    PI_Text(&ctx, &body, "&7^", 186 * k, 62 * k);
+	if (s->scroll + s->visible < s->count) PI_Text(&ctx, &body, "&7v", 186 * k, s->ph - 36 * k);
+
+	PI_DrawCard(s, &ctx, &body, &title, k);
+
+	/* boton de copiar el nombre */
+	if (s->cur) {
+		PI_Round(&ctx, s->copy.x, s->copy.y, s->copy.w, s->copy.h, 8 * k, s->hover == PI_HOVER_COPY ? PI_COL_ACCENT : PI_COL_ITEM);
+		PI_Text(&ctx, &body, "&fCopiar nombre", s->copy.x + 12 * k, s->copy.y + 5 * k);
+	}
+
+	Context2D_MakeTexture(&s->tex, &ctx);
+	s->tex.x = s->px;
+	s->tex.y = s->py;
+	Context2D_Free(&ctx);
+	Font_Free(&body);
+	Font_Free(&title);
+	s->rebuild = false;
+}
+
+static cc_bool PI_Inside(const struct PIRect* r, int x, int y) {
+	return x >= r->x && x < r->x + r->w && y >= r->y && y < r->y + r->h;
+}
+
+static int PI_HitTest(struct PlayerInfoScreen* s, int x, int y) {
+	int i;
+	x -= s->px; y -= s->py;
+
+	if (PI_Inside(&s->close, x, y)) return PI_HOVER_CLOSE;
+	if (s->cur && PI_Inside(&s->copy, x, y)) return PI_HOVER_COPY;
+	for (i = 0; i < s->visible; i++)
+	{
+		if (s->scroll + i < s->count && PI_Inside(&s->items[i], x, y)) return i;
+	}
+	return PI_HOVER_NONE;
+}
+
+static void PlayerInfoScreen_Init(void* screen) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	s->widgets    = NULL;
+	s->numWidgets = 0;
+	s->maxWidgets = 0;
+	s->maxVertices = 0;
+	s->scroll = 0;
+	s->hover  = PI_HOVER_NONE;
+	s->cur    = NULL;
+	s->tex.ID = 0;
+	s->rebuild  = true;
+	PI_LoadPlayers(s);
+}
+
+static void PlayerInfoScreen_Free(void* screen) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	Gfx_DeleteTexture(&s->tex.ID);
+}
+
+static void PlayerInfoScreen_Update(void* screen, float delta) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	if (Faces_Poll()) s->rebuild = true;
+	if (PI_Poll(s->cur)) s->rebuild = true;
+	if (s->rebuild) PI_Rebuild(s);
+}
+
+static void PlayerInfoScreen_Render(void* screen, float delta) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	PackedCol dim = PackedCol_Make(0, 0, 0, 150);
+	Gfx_Draw2DGradient(0, 0, Window_UI.Width, Window_UI.Height, dim, dim);
+
+	if (!s->tex.ID) return;
+	Gfx_SetVertexFormat(VERTEX_FORMAT_TEXTURED);
+	Texture_Render(&s->tex);
+}
+
+static int PlayerInfoScreen_InputDown(void* screen, int key, struct InputDevice* device) {
+	return Screen_InputDown(screen, key, device);
+}
+
+static int PlayerInfoScreen_PointerMove(void* screen, int id, int x, int y) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	int hit = PI_HitTest(s, x, y);
+	if (hit != s->hover) { s->hover = hit; s->rebuild = true; }
+	return true;
+}
+
+static int PlayerInfoScreen_PointerDown(void* screen, int id, int x, int y) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	int hit = PI_HitTest(s, x, y);
+	cc_string name;
+
+	if (hit == PI_HOVER_CLOSE) {
+		Menu_SwitchPause(NULL, NULL); /* vuelve al menu de pausa */
+	} else if (hit == PI_HOVER_COPY && s->cur) {
+		Clipboard_SetText(&s->cur->name);
+	} else if (hit >= 0) {
+		name   = TabList_UNSAFE_GetPlayer(s->ids[s->scroll + hit]);
+		s->cur = PI_Select(&name);
+		s->rebuild = true;
+	}
+	return TOUCH_TYPE_GUI;
+}
+
+static int PlayerInfoScreen_MouseScroll(void* screen, float delta) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	int steps = Utils_AccumulateWheelDelta(&s->wheelAcc, delta);
+	if (steps) {
+		s->scroll -= steps;
+		if (s->scroll > s->count - s->visible) s->scroll = s->count - s->visible;
+		if (s->scroll < 0) s->scroll = 0;
+		s->rebuild = true;
+	}
+	return true;
+}
+
+static void PlayerInfoScreen_Layout(void* screen) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	s->rebuild = true;
+}
+
+static void PlayerInfoScreen_ContextLost(void* screen) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	Gfx_DeleteTexture(&s->tex.ID);
+}
+
+static void PlayerInfoScreen_ContextRecreated(void* screen) {
+	struct PlayerInfoScreen* s = (struct PlayerInfoScreen*)screen;
+	s->rebuild = true;
+}
+
+static const struct ScreenVTABLE PlayerInfoScreen_VTABLE = {
+	PlayerInfoScreen_Init,        PlayerInfoScreen_Update, PlayerInfoScreen_Free,
+	PlayerInfoScreen_Render,      Screen_NullFunc,
+	PlayerInfoScreen_InputDown,   Screen_InputUp,          Screen_TKeyPress, Screen_TText,
+	PlayerInfoScreen_PointerDown, Screen_PointerUp,        PlayerInfoScreen_PointerMove, PlayerInfoScreen_MouseScroll,
+	PlayerInfoScreen_Layout,      PlayerInfoScreen_ContextLost, PlayerInfoScreen_ContextRecreated
+};
+
+void PlayerInfoScreen_Show(void) {
+	struct PlayerInfoScreen* s = &PlayerInfoScreen;
+	s->grabsInput = true;
+	s->closable   = true;
+	s->VTABLE     = &PlayerInfoScreen_VTABLE;
+	Gui_Add((struct Screen*)s, GUI_PRIORITY_MENU);
+}
+
+
+/*########################################################################################################################*
 *----------------------------------------------------UrlWarningOverlay----------------------------------------------------*
 *#########################################################################################################################*/
 static struct UrlWarningOverlay {
@@ -3897,6 +4502,7 @@ void NostalgiaMenuScreen_Show(void) {
 #else
 void TexIdsOverlay_Show(void) { }
 void UrlWarningOverlay_Show(const cc_string* url) { }
+void PlayerInfoScreen_Show(void) { }
 cc_bool LinkImage_IsImageUrl(const cc_string* url) { return false; }
 void ImageOverlay_Show(const cc_string* url) { }
 void ImageOverlay_ShowFile(int index) { }

@@ -94,6 +94,7 @@ add_library(classicube SHARED
         ../../src/SelectionBox.c
         ../../src/EnvRenderer.c
         ../../src/Animations.c
+        ../../src/SolarExtras.c
         ../../src/LBackend.c
         ../../src/SystemFonts.c
         ../../src/Commands.c

@@ -69,6 +69,8 @@ void ImageOverlay_Show(const cc_string* url);
 void ImageOverlay_ShowFile(int index);
 /* Lista de capturas de pantalla (carpeta screenshots/) */
 void ScreenshotsScreen_Show(void);
+/* Ventana con la informacion de la cuenta de ClassiCube de un jugador conectado */
+void PlayerInfoScreen_Show(void);
 /* Muestra una vista previa pequena de la captura guardada en path (con animacion) */
 /* Devuelve false si no se pudo mostrar */
 cc_bool ScreenshotPreview_Show(const cc_string* path);
